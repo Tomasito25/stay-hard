@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stayhard"
+version = "1.5.0"
+description = "STAY HARD: control local del tiempo de pantalla para Ubuntu (GNOME)"
+readme = "README.md"
+requires-python = ">=3.12"
+# Ambas vienen instaladas en Ubuntu (python3-yaml y python3-gi): no hace falta pip.
+dependencies = [
+    "PyYAML>=6",
+    "PyGObject>=3.42",
+]
+
+[project.scripts]
+focus = "focus.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["focus*"]
+
+[tool.setuptools.package-data]
+focus = ["data/*", "panel/*", "panel/tareas/*", "panel/tareas/views/*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"

@@ -1,0 +1,92 @@
+:root {
+  --bg: #0b0b0c;
+  --panel: #151517;
+  --text: #f2f2f2;
+  --dim: #8a8a90;
+  --red: #e10600;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  width: 300px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Ubuntu", "Ubuntu Sans", system-ui, sans-serif;
+}
+
+header {
+  padding: 14px 16px 10px;
+  border-bottom: 3px solid var(--red);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.stay {
+  color: var(--text);
+}
+
+.hard {
+  color: var(--red);
+}
+
+main {
+  padding: 12px 16px 4px;
+}
+
+p {
+  margin: 0 0 8px;
+}
+
+.label {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rule,
+.where {
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.budget {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.conn {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+footer {
+  padding: 4px 16px 14px;
+}
+
+button {
+  width: 100%;
+  padding: 8px;
+  border: 2px solid var(--red);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--red);
+}
+
+.session {
+  margin: 8px 0 0;
+  font-weight: 800;
+}

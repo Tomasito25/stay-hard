@@ -1,0 +1,16 @@
+{
+  "name": "STAY HARD",
+  "short_name": "STAY HARD",
+  "lang": "es",
+  "id": "/panel/",
+  "start_url": "/panel/",
+  "scope": "/panel/",
+  "display": "standalone",
+  "background_color": "#070708",
+  "theme_color": "#070708",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icono-512-redondo.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

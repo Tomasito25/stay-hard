@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Lanzador de STAY HARD. Es lo que ejecuta el icono del escritorio.
+#
+#   scripts/stayhard          abre el panel web en el navegador (es lo que hace el doble clic)
+#   scripts/stayhard app      la ventana de terminal: resumen del día y lo que ve, en directo
+#   scripts/stayhard today    resumen de hoy
+#   scripts/stayhard status   qué está viendo ahora el vigilante
+#   scripts/stayhard quit     parar la vigilancia (exige esperar y escribir una frase)
+#   scripts/stayhard start    empezar una sesión de focus (pregunta cada cosa) y verla en directo
+#   scripts/stayhard sesion   la sesión en marcha, en directo
+#   scripts/stayhard parar    parar la sesión (antes de tiempo cuesta según su rigidez)
+#   scripts/stayhard horarios ver los horarios
+#   scripts/stayhard desafio  probar un desafío sin consecuencias
+#   scripts/stayhard config   abre config.yaml en el editor de texto
+#
+# Desde el icono no hay terminal: el script abre una ventana de Ptyxis (la
+# terminal de Ubuntu) y se vuelve a ejecutar dentro con la marca --window.
+
+set -u
+SELF="$(readlink -f "$0")"
+ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
+action="${1:-panel}"
+mode="${2:-}"  # --window cuando la ventana la ha abierto este mismo script
+
+# El panel y config.yaml se abren solos (navegador, editor): no necesitan terminal.
+if [ "$action" != "config" ] && [ "$action" != "panel" ] && [ "$action" != "ajustes" ] && [ "$mode" != "--window" ] && [ ! -t 1 ]; then
+    if command -v ptyxis >/dev/null 2>&1; then
+        exec ptyxis --new-window -- "$SELF" "$action" --window
+    elif command -v xdg-terminal-exec >/dev/null 2>&1; then
+        exec xdg-terminal-exec "$SELF" "$action" --window
+    fi
+    notify-send --app-name="STAY HARD" "STAY HARD" "No encuentro ninguna terminal para abrir la ventana." 2>/dev/null
+    exit 1
+fi
+
+cd "$ROOT" || exit 1
+export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
+
+pause() {
+    printf '\n'
+    read -r -p "Pulsa Intro para cerrar… " _ || true
+}
+
+# En una ventana propia: si algo falló, espera a que se lea el mensaje, y
+# termina siempre en limpio para que la terminal cierre la ventana sola.
+# (130 = se paró con Ctrl+C, que no es un fallo.)
+finish() {
+    local status=$1
+    if [ "$mode" = "--window" ]; then
+        if [ "$status" -ne 0 ] && [ "$status" -ne 130 ]; then
+            pause
+        fi
+        exit 0
+    fi
+    exit "$status"
+}
+
+case "$action" in
+    panel)
+        python3 -m focus panel
+        exit $?
+        ;;
+    ajustes)
+        python3 -m focus panel ajustes
+        exit $?
+        ;;
+    app)
+        python3 -m focus app
+        finish $?
+        ;;
+    today)
+        python3 -m focus today
+        status=$?
+        [ "$mode" = "--window" ] && pause
+        finish "$status"
+        ;;
+    status)
+        python3 -m focus status
+        status=$?
+        [ "$mode" = "--window" ] && pause
+        finish "$status"
+        ;;
+    quit)
+        python3 -m focus quit
+        finish $?
+        ;;
+    start | sesion)
+        # Al acabar la sesión se queda abierta para leer el resumen. Con Ctrl+C se
+        # cierra (la sesión sigue); si algo falla, finish espera a que se lea.
+        if [ "$action" = start ]; then python3 -m focus start --preguntar; else python3 -m focus session; fi
+        status=$?
+        [ "$mode" = "--window" ] && [ "$status" -eq 0 ] && pause
+        finish "$status"
+        ;;
+    parar)
+        python3 -m focus stop
+        status=$?
+        [ "$mode" = "--window" ] && pause
+        finish "$status"
+        ;;
+    horarios)
+        python3 -m focus schedule list
+        status=$?
+        [ "$mode" = "--window" ] && pause
+        finish "$status"
+        ;;
+    desafio)
+        python3 -m focus challenge practice
+        status=$?
+        [ "$mode" = "--window" ] && pause
+        finish "$status"
+        ;;
+    config)
+        python3 -m focus config edit
+        exit $?
+        ;;
+    *)
+        echo "Uso: $0 [panel|ajustes|app|today|status|start|sesion|parar|horarios|desafio|quit|config]"
+        exit 2
+        ;;
+esac

@@ -1,0 +1,47 @@
+{
+  "manifest_version": 2,
+  "name": "STAY HARD",
+  "version": "0.5.0",
+  "description": "Le dice al vigilante STAY HARD de tu ordenador qué pestaña tienes delante y bloquea lo que él diga (lista prohibida, presupuesto agotado, horarios y sesiones de focus). Solo habla con 127.0.0.1: nada sale de tu equipo.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "stayhard@focus.local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  },
+  "permissions": [
+    "tabs",
+    "webRequest",
+    "webRequestBlocking",
+    "<all_urls>",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ],
+    "persistent": true
+  },
+  "browser_action": {
+    "default_icon": "icons/stayhard.svg",
+    "default_title": "STAY HARD",
+    "default_popup": "popup.html"
+  },
+  "icons": {
+    "48": "icons/stayhard.svg",
+    "96": "icons/stayhard.svg"
+  },
+  "incognito": "spanning",
+  "web_accessible_resources": [
+    "blocked.html",
+    "blocked.css",
+    "blocked.js",
+    "quotes.json",
+    "icons/stayhard.svg"
+  ]
+}

@@ -1,0 +1,151 @@
+:root {
+  color-scheme: dark;
+  --bg: #070708;
+  --panel: #111113;
+  --text: #f4f4f4;
+  --dim: #8d8d94;
+  --red: #e10600;
+  --red-dark: #3a0a08;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Ubuntu", "Ubuntu Sans", system-ui, sans-serif;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+  background:
+    repeating-linear-gradient(-45deg, transparent 0 22px, rgba(225, 6, 0, 0.05) 22px 44px),
+    var(--bg);
+}
+
+main {
+  width: min(640px, 100%);
+  padding: 36px 32px 28px;
+  background: var(--panel);
+  border-top: 8px solid var(--red);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+.kicker {
+  margin: 0 0 6px;
+  color: var(--red);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+}
+
+h1 {
+  margin: 0 0 18px;
+  font-size: clamp(48px, 12vw, 88px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+}
+
+.stay {
+  color: var(--text);
+}
+
+.hard {
+  color: var(--red);
+}
+
+.what {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.why {
+  margin: 0 0 20px;
+  font-size: 17px;
+  color: var(--text);
+}
+
+.meter {
+  margin: 0 0 22px;
+}
+
+.meter-bar {
+  height: 12px;
+  background: var(--red-dark);
+}
+
+.meter-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--red);
+}
+
+.meter-text {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.quote {
+  margin: 0 0 26px;
+  padding: 14px 18px;
+  border-left: 4px solid var(--red);
+  background: #0b0b0c;
+  font-size: 20px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.actions {
+  margin-bottom: 18px;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  border: 3px solid var(--red);
+  background: var(--red);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible {
+  background: transparent;
+  outline: none;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+code {
+  color: var(--text);
+}
+
+/* ---- la sesión de focus en marcha ---- */
+.session {
+  margin: 0 0 22px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}

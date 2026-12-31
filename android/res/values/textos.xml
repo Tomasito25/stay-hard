@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_hoy">Tareas de hoy</string>
+    <string name="widget_hoy_que">Lo que te falta hoy, cada tarea con su hora y lo que dura.</string>
+    <string name="widget_siguiente">Lo siguiente</string>
+    <string name="widget_siguiente_que">La próxima tarea, a qué hora y cuánto te queda en total.</string>
+</resources>

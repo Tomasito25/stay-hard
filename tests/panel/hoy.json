@@ -1,0 +1,33 @@
+{
+  "que": "Lo de hoy, para el panel (store.test.mjs) y para el móvil (test_agenda.py). {+N} es una fecha: hoy más N días.",
+  "tasks": [
+    { "id": "normal", "title": "Con día de hoy", "status": "next", "dueDate": "{+0}", "createdAt": "2026-01-05T10:00:00.000Z", "projectId": "p", "minutes": 45 },
+    { "id": "programada", "title": "Programada que llega", "status": "scheduled", "dueDate": "{+0}", "createdAt": "2026-01-04T10:00:00.000Z" },
+    { "id": "atrasada", "title": "De ayer", "status": "next", "dueDate": "{-1}", "createdAt": "2026-01-09T10:00:00.000Z" },
+    { "id": "prometida", "title": "Compromiso sin día", "status": "next", "isCommitment": true, "createdAt": "2026-01-08T10:00:00.000Z", "minutes": 60 },
+    { "id": "unica", "title": "Lo único", "status": "next", "isCommitment": true, "isOneThing": true, "createdAt": "2026-01-10T10:00:00.000Z", "minutes": 20 },
+    { "id": "planeada", "title": "La que el plan pone antes", "status": "next", "dueDate": "{+0}", "createdAt": "2026-01-11T10:00:00.000Z", "minutes": 10 },
+    { "id": "paso1", "title": "Paso 1", "status": "next", "projectId": "p", "step": 1, "createdAt": "2026-01-01T10:00:00.000Z" },
+    { "id": "paso2", "title": "Paso 2, aún no toca", "status": "next", "projectId": "p", "step": 2, "dueDate": "{+0}", "createdAt": "2026-01-01T10:00:00.000Z" },
+    { "id": "paso3", "title": "Paso 3, elegido a mano", "status": "next", "projectId": "p", "step": 3, "dueDate": "{+0}", "isCommitment": true, "createdAt": "2026-01-02T10:00:00.000Z" },
+    { "id": "manana", "title": "De mañana", "status": "scheduled", "dueDate": "{+1}", "createdAt": "2026-01-01T10:00:00.000Z" },
+    { "id": "promesa-futura", "title": "Compromiso del lunes", "status": "next", "isCommitment": true, "dueDate": "{+3}", "createdAt": "2026-01-01T10:00:00.000Z" },
+    { "id": "sin-dia", "title": "Sin día", "status": "next", "createdAt": "2026-01-01T10:00:00.000Z" },
+    { "id": "esperando", "title": "Esperando a alguien", "status": "waiting", "dueDate": "{+0}", "createdAt": "2026-01-01T10:00:00.000Z" },
+    { "id": "algun-dia", "title": "Aparcada", "status": "someday", "dueDate": "{+0}", "createdAt": "2026-01-01T10:00:00.000Z" },
+    { "id": "hecha", "title": "Ya hecha", "status": "done", "completed": true, "dueDate": "{+0}", "createdAt": "2026-01-01T10:00:00.000Z" },
+    { "id": "pausada", "title": "De un proyecto en pausa", "status": "next", "projectId": "q", "dueDate": "{+0}", "createdAt": "2026-01-01T10:00:00.000Z" },
+    { "id": "despierta", "title": "De uno que vuelve hoy", "status": "next", "projectId": "r", "dueDate": "{+0}", "createdAt": "2026-01-06T10:00:00.000Z" }
+  ],
+  "projects": [
+    { "id": "p", "code": "P01", "name": "Puente", "status": "active", "createdAt": "2026-01-01T00:00:00.000Z" },
+    { "id": "q", "code": "P02", "name": "Parado", "status": "paused", "createdAt": "2026-01-01T00:00:00.000Z" },
+    { "id": "r", "code": "P03", "name": "Vuelve", "status": "paused", "pausedUntil": "{+0}", "createdAt": "2026-01-01T00:00:00.000Z" }
+  ],
+  "meta": [
+    { "id": "settings", "contexts": ["@casa"], "folders": [], "habitCategories": [] },
+    { "id": "plan", "day": "{+0}", "items": [{ "id": "planeada", "why": "" }, { "id": "normal", "why": "" }] }
+  ],
+  "spent_s": { "prometida": 1500, "normal": 2600 },
+  "hoy": [["unica", 20], ["planeada", 10], ["normal", 15], ["atrasada", 30], ["paso3", 30], ["prometida", 35], ["programada", 30], ["despierta", 30]]
+}

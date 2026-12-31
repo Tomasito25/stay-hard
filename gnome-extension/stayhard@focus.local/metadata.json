@@ -1,0 +1,9 @@
+{
+  "uuid": "stayhard@focus.local",
+  "name": "STAY HARD — ventana activa",
+  "description": "Publica por D-Bus la ventana enfocada para el demonio STAY HARD (focus) y permite minimizar o cerrar las ventanas de una app. Sin red y sin guardar nada.",
+  "shell-version": ["50"],
+  "session-modes": ["user", "unlock-dialog"],
+  "version": 1,
+  "version-name": "1.0"
+}

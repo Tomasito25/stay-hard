@@ -1,0 +1,269 @@
+# ─────────────────────────────────────────────────────────────────────
+#  STAY HARD — configuración          ~/.config/focus/config.yaml
+#
+#  El demonio relee este archivo solo al guardarlo. Si tiene errores,
+#  sigue con la última versión buena y te avisa. Para buscar errores:
+#      python3 -m focus config check
+#  Para saber el nombre de una app (para «app:»), ponla delante y ejecuta:
+#      python3 -m focus probe
+#
+#  Fase 1: los cambios se aplican al momento. Desde la fase 4, lo que
+#  relaje restricciones tendrá que pasar la fricción (espera o desafío).
+# ─────────────────────────────────────────────────────────────────────
+
+general:
+  # Cada cuántos segundos mira qué tienes delante.
+  tick_seconds: 1
+  # Minutos sin teclado ni ratón a partir de los cuales deja de contar.
+  idle_minutes: 3
+  # Hora a la que empieza «el día» para las estadísticas y el presupuesto.
+  # Si trasnochas y quieres que la madrugada cuente para el día anterior,
+  # pon por ejemplo "04:00" (siempre entre comillas).
+  day_starts_at: "00:00"
+  # Zona horaria: auto = la del sistema (la tuya es Europe/Madrid).
+  timezone: auto
+  # ¿Guardar los títulos de ventanas y pestañas en la base de datos?
+  # false = solo app, dominio y categoría (un título puede llevar el asunto
+  # de un correo o un chat). Los títulos se usan igual para clasificar.
+  store_titles: false
+  # Categoría cuando ninguna regla encaja.
+  default_category: neutral
+  # auto, gnome o x11 (x11 solo está documentado, no implementado).
+  backend: auto
+  # Minutos que hay que esperar, con la ventana abierta, para poder parar la
+  # vigilancia con «focus quit» (luego hay que escribir una frase).
+  # Ojo: hasta la fase 4, bajar este número se aplica al momento.
+  quit_wait_minutes: 10
+
+# API local para la extensión de Zen y la orden focus (solo 127.0.0.1).
+# Si cambias el puerto, vuelve a empaquetar la extensión: focus extension build
+server:
+  port: 47474
+
+# Presupuesto diario de distracción (todo lo que sea «distracting»).
+budget:
+  # Minutos de ocio (distracción) con los que empieza el día. Con 0, la
+  # distracción está bloqueada hasta que te la ganes trabajando.
+  daily_minutes: 0
+  # Ganar minutos trabajando: cada 10 min productivos dan 1 min más
+  # (0 = no se ganan), con un máximo de 30 al día.
+  earn_every_productive_minutes: 10
+  max_earned_minutes: 30
+  # Avisos al llegar a estos porcentajes del presupuesto.
+  warn_at: [50, 80, 100]
+  # Al agotarse:
+  when_exhausted:
+    # Bloquear las webs (en Zen) y las apps de distracción.
+    block: true
+    # El aviso del 100 % se queda en pantalla hasta que lo cierres.
+    persistent_notice: true
+    # Bloquear la pantalla si sigues 30 s en una distracción (duro).
+    lock_screen: false
+
+# Qué se hace con una app bloqueada (prohibida, o de distracción con el
+# presupuesto agotado) cuando la pones delante: minimize o close.
+# Si insistes 3 veces en un minuto, se cierra igualmente.
+blocking:
+  app_action: minimize
+
+# Perfiles de bloqueo: qué se bloquea mientras dura un horario (o una sesión de
+# focus, en la fase 5). Se eligen al crear el horario: focus schedule add …
+profiles:
+  estudio:
+    # Categorías bloqueadas, además de la lista prohibida: neutral, distracting o blocked.
+    block_categories: [distracting]
+    # Webs y apps que se bloquean solo mientras dura.
+    block_domains: []
+    block_apps: []
+    # El presupuesto de distracción pasa a 0 mientras dura.
+    budget_zero: true
+    # Si es true, todo lo que no sea productive se bloquea (lo del sistema y las
+    # páginas internas del navegador, no).
+    only_productive: false
+  solo_productivo:
+    block_categories: [distracting]
+    budget_zero: true
+    only_productive: true
+
+# Lo que cuesta RELAJAR este archivo (quitar bloqueos, subir minutos, cambiar
+# reglas…): none (nada), delay (esperar) o challenge (un desafío). Endurecer es
+# siempre gratis. Lo que relaja queda pendiente hasta: focus config apply
+# Con un horario locked activo, no se puede relajar nada hasta que acabe.
+friction:
+  config: challenge
+  config_delay_minutes: 10
+  config_challenge: texto_y_espera
+  # Cada desafío superado hoy para saltarte algo hace el siguiente ×1,5 (hasta ×4).
+  escalate: true
+
+# Desafíos: wait (esperar con la ventana abierta), copy_text (copiar a mano, sin
+# pegar), math (cuentas, nivel 1 a 3) o combo (varios seguidos).
+# Pruébalos sin consecuencias: focus challenge practice NOMBRE
+challenges:
+  espera_corta: {type: wait, minutes: 5}
+  texto: {type: copy_text, words: 60}
+  cuentas: {type: math, problems: 5, level: 2}
+  texto_y_espera: {type: combo, steps: [espera_corta, texto]}
+
+# Sesiones de focus: focus start (o clic derecho en el icono → «Empezar una
+# sesión de focus»). Mientras dura, se aplica su perfil, como en un horario.
+#   default_mode: timer (temporizador) | pomodoro | stopwatch (cronómetro)
+#   default_rigidity: lo que cuesta pararla antes de tiempo: none (gratis),
+#     delay (esperar delay_minutes), challenge (desafío) o locked (imposible
+#     hasta el final). locked solo vale en timer y pomodoro: el cronómetro no
+#     tiene final, así que usa un mínimo (stopwatch_min_minutes) y, después,
+#     challenge o delay.
+#   challenge: desafío para pararla (si no lo pones, el de friction).
+# Pausas: max_pauses por sesión, de hasta max_pause_minutes. Mientras dura una
+# pausa la sesión no bloquea y su final se retrasa lo mismo.
+# En los descansos del pomodoro el bloqueo SIGUE: son para levantarse.
+sessions:
+  default_mode: timer
+  default_minutes: 50
+  default_profile: estudio
+  default_rigidity: challenge
+  delay_minutes: 5
+  stopwatch_min_minutes: 25
+  max_pauses: 2
+  max_pause_minutes: 10
+  # Si te vas del ordenador en una sesión (sin tocar teclado ni ratón, o con la
+  # pantalla bloqueada): a los idle_alert_minutes, aviso «¿Sigues ahí?»; a los
+  # idle_pause_minutes, la sesión se congela sola (desde que te fuiste) hasta
+  # que vuelvas. No gasta pausas y el bloqueo sigue. 0 = nunca. Durante los
+  # descansos del pomodoro no pasa nada: irse es lo suyo.
+  idle_alert_minutes: 5
+  idle_pause_minutes: 10
+  pomodoro: {work_minutes: 25, short_break_minutes: 5, long_break_minutes: 15, long_break_every: 4, cycles: 4}
+
+# Apps que son navegadores. En ellas se clasifica por la pestaña activa,
+# que enviará la extensión de Zen (fase 2). Hasta entonces, por la app.
+browsers:
+  - app.zen_browser.zen
+  - firefox
+  - org.mozilla.firefox
+
+# Siempre prohibido, tengas o no presupuesto: las webs se bloquean en Zen
+# antes de cargar (página de bloqueo) y las apps se minimizan o se cierran.
+# Refuerzo opcional para otros navegadores: bash scripts/hosts-block.sh
+blocked:
+  apps: []
+  domains:
+    - tiktok.com
+    - instagram.com
+
+# Reglas en orden: la PRIMERA que encaja decide.
+# Condiciones (si pones varias, tienen que cumplirse todas):
+#   app:    nombre de la app; admite * como comodín y listas.
+#   domain: dominio de la pestaña ("youtube.com" incluye www.youtube.com).
+#   title:  expresión regular sobre el título, sin distinguir mayúsculas
+#           (pon case_sensitive: true para distinguirlas).
+#   url:    expresión regular sobre la URL completa.
+# category: productive | neutral | distracting | blocked
+rules:
+  # ── Pestañas del navegador (funcionan desde la fase 2) ─────────────
+  # Van antes que la regla de la app del navegador, que está más abajo.
+  - name: YouTube de estudio
+    domain: youtube.com
+    title: '\b(lecture|tutorial|curso|clase|IB|Anki)\b'
+    category: productive
+
+  - name: YouTube
+    domain: [youtube.com, youtu.be]
+    category: distracting
+
+  - name: Google Docs, Drive y Classroom
+    domain: [docs.google.com, drive.google.com, classroom.google.com]
+    category: productive
+
+  - name: Anki web
+    domain: [ankiweb.net, ankiuser.net]
+    category: productive
+
+  - name: Estudio y programación
+    domain:
+      - github.com
+      - stackoverflow.com
+      - khanacademy.org
+      - wolframalpha.com
+      - desmos.com
+      - overleaf.com
+      - ibo.org
+      - savemyexams.com
+      - revisionvillage.com
+      - physicsandmathstutor.com
+      - claude.ai
+    category: productive
+
+  - name: Redes y entretenimiento
+    domain:
+      - reddit.com
+      - x.com
+      - twitter.com
+      - facebook.com
+      - twitch.tv
+      - kick.com
+      - netflix.com
+      - primevideo.com
+      - disneyplus.com
+      - 9gag.com
+      - pinterest.com
+    category: distracting
+
+  - name: Correo y calendario
+    domain: [mail.google.com, calendar.google.com, outlook.live.com, outlook.office.com]
+    category: neutral
+
+  # ── Apps (funcionan ya) ──────────────────────────────────────────────
+  - name: Terminal
+    app: [org.gnome.Ptyxis, org.gnome.Terminal, org.gnome.Console]
+    category: productive
+
+  - name: VS Code
+    app: [code_code, code, code-oss, com.visualstudio.code]
+    category: productive
+
+  - name: Anki
+    app: [anki, net.ankiweb.Anki]
+    category: productive
+
+  - name: LibreOffice
+    app: ["org.libreoffice.LibreOffice*", "libreoffice-*"]
+    category: productive
+
+  - name: Notas y editores
+    app: [md.obsidian.Obsidian, obsidian, org.kde.kate, org.gnome.TextEditor]
+    category: productive
+
+  # La app de escritorio de Claude (la usas para programar y estudiar).
+  # Si la usas para charlar sin más, cámbiala a neutral.
+  - name: Claude
+    app: com.anthropic.Claude
+    category: productive
+
+  - name: Juegos y chats
+    app:
+      - steam
+      - com.valvesoftware.Steam
+      - net.lutris.Lutris
+      - discord
+      - com.discordapp.Discord
+      - org.telegram.desktop
+      - telegram-desktop
+    category: distracting
+
+  # Páginas propias del navegador (about:config, extensiones, archivos locales…).
+  # No hay regla para «el navegador en general»: así, cada web que aún no tenga
+  # regla sale con su dominio en «SIN REGLA» del resumen (focus today).
+  - name: Páginas internas del navegador
+    url: '^(about|moz-extension|chrome|resource|view-source|file):'
+    category: neutral
+
+  # com.rastersoft.ding son los iconos del escritorio (cuando haces clic en el fondo).
+  - name: Sistema y archivos
+    app:
+      - org.gnome.Nautilus
+      - org.gnome.Settings
+      - gnome-control-center
+      - org.gnome.SystemMonitor
+      - com.rastersoft.ding
+    category: neutral

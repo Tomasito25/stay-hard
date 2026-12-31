@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+*.xpi
+# La app lleva dentro la dirección privada de su dueño, y la clave es la que la firma
+*.apk
+*.jks
+*.clave
+*.db
+*.db-wal
+*.db-shm

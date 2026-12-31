@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>STAY HARD</title>
+    <meta name="theme-color" content="#070708" />
+    <link rel="icon" href="stayhard.svg" type="image/svg+xml" />
+    <link rel="manifest" href="movil.webmanifest" />
+    <link rel="stylesheet" href="panel.css" />
+    <link rel="stylesheet" href="tareas.css" />
+    <script src="sin-ordenador.js" defer></script>
+    <script src="panel.js" defer></script>
+    <script type="module" src="tareas/app.js"></script>
+  </head>
+  <body>
+    <svg class="simbolos" aria-hidden="true" focusable="false">
+      <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.2" fill="currentColor" /></symbol>
+      <symbol id="i-alert" viewBox="0 0 16 16"><path d="M8 2.5v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" /><circle cx="8" cy="13" r="1.5" fill="currentColor" /></symbol>
+      <symbol id="i-pause" viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></symbol>
+      <symbol id="i-cross" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></symbol>
+      <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13V3.5M3.8 7.5 8 3.2l4.2 4.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 3v9.5M3.8 8.5 8 12.8l4.2-4.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-left" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-right" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-minus" viewBox="0 0 16 16"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-repeat" viewBox="0 0 16 16"><path d="M3 7a5 5 0 0 1 9-2.2M13 9a5 5 0 0 1-9 2.2M12.4 1.8v3.2H9.2M3.6 14.2V11h3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-clock" viewBox="0 0 16 16"><path d="M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2M8 4.8V8l2.2 1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-pin" viewBox="0 0 16 16"><path d="M5 2.5h6M6 2.5v4L4 9.5h8l-2-3v-4M8 9.5v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-grip" viewBox="0 0 16 16"><path d="M5.5 4h.01M10.5 4h.01M5.5 8h.01M10.5 8h.01M5.5 12h.01M10.5 12h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-hoy" viewBox="0 0 16 16"><path d="M5 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-tareas" viewBox="0 0 16 16"><path d="M2.8 2.8h10.4v10.4H2.8zM5.4 8.2l1.9 1.9 3.4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-calendario" viewBox="0 0 16 16"><path d="M2.5 3.8h11v9.7h-11zM2.5 7h11M5.4 2v3M10.6 2v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-tiempo" viewBox="0 0 16 16"><path d="M3.2 13.5V9M8 13.5V2.8M12.8 13.5V6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-reglas" viewBox="0 0 16 16"><path d="M8 2l5 1.9V8c0 2.9-2 4.9-5 6-3-1.1-5-3.1-5-6V3.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-claude" viewBox="0 0 16 16"><path d="M2.5 3h11v7.8H8.2L5 13.6v-2.8H2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-ajustes" viewBox="0 0 16 16"><path d="M2 5h4.2M10.2 5H14M2 11h2.2M8.2 11H14M8.2 3.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6M6.2 9.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+    </svg>
+
+    <header class="barra">
+      <a class="marca" href="#hoy" aria-label="STAY HARD, ir a hoy"><span>STAY</span> <b>HARD</b></a>
+      <nav aria-label="Secciones">
+        <a href="#hoy"><svg class="icon" aria-hidden="true"><use href="#i-hoy" /></svg>Hoy</a>
+        <a href="#tareas"><svg class="icon" aria-hidden="true"><use href="#i-tareas" /></svg>Tareas</a>
+        <a href="#calendario"><svg class="icon" aria-hidden="true"><use href="#i-calendario" /></svg>Calendario</a>
+        <a href="#tiempo"><svg class="icon" aria-hidden="true"><use href="#i-tiempo" /></svg>Tiempo</a>
+        <a href="#reglas"><svg class="icon" aria-hidden="true"><use href="#i-reglas" /></svg>Reglas</a>
+      </nav>
+      <nav class="utiles" aria-label="Claude y ajustes">
+        <a href="#claude"><svg class="icon" aria-hidden="true"><use href="#i-claude" /></svg><span>Claude</span></a>
+        <a href="#ajustes"><svg class="icon" aria-hidden="true"><use href="#i-ajustes" /></svg><span>Ajustes</span></a>
+      </nav>
+      <p id="estado" class="estado" role="status"></p>
+    </header>
+
+    <p id="aviso-pendiente" class="franja" hidden>
+      <span id="aviso-pendiente-texto">Hay un cambio de config.yaml pendiente: relaja algo y no se aplica hasta superar el desafío.</span>
+      <a href="#reglas">Ver qué es</a>
+    </p>
+    <p id="aviso-movil" class="franja" role="status" hidden></p>
+    <p id="aviso-juntado" class="franja" role="status" hidden></p>
+
+    <main>
+      <!-- HOY: la jornada manda -->
+      <section data-tab="hoy" class="vista" aria-labelledby="t-hoy">
+        <div class="jornada">
+          <div class="jornada-cabeza">
+            <h1 id="t-hoy" class="fecha">Hoy</h1>
+            <p id="resumen-dia" class="resumen-dia"></p>
+            <p id="frase" class="frase" hidden></p>
+          </div>
+          <div id="tira" class="tira" data-tira="grande"></div>
+        </div>
+        <!-- Lo único y el plan de hoy: lo dibuja tareas/views/hoy.js -->
+        <div id="hoy-tareas" class="gsd"></div>
+        <!-- Cada panel lleva data-hoy: en Ajustes se elige cuáles salen aquí y en qué orden. Los que llevan
+             también data-dia, si no salen en Hoy, están en Tiempo → Día (applyPrefs, en panel.js). -->
+        <div id="hoy-rejilla" class="hoy-rejilla">
+          <section id="objetivo" data-hoy="objetivo" data-dia class="panel" aria-label="Objetivo diario"></section>
+          <section id="presupuesto" data-hoy="presupuesto" data-dia class="panel" aria-label="Ocio de hoy"></section>
+          <section data-hoy="sesion" class="panel panel-sesion" data-sesion="corta" aria-label="Sesión de focus"></section>
+          <section data-hoy="semana" class="panel" data-semana="mini" aria-label="La semana"></section>
+          <section id="intencion" data-hoy="intencion" class="panel panel-franja" aria-label="Intención del día"></section>
+          <section id="habitos-hoy" data-hoy="habitos" class="panel panel-doble gsd" aria-label="Hábitos de hoy" hidden></section>
+          <section id="viene" data-hoy="viene" class="panel panel-doble gsd" aria-label="Lo que viene"></section>
+          <section id="sin-clasificar" data-hoy="sin-clasificar" class="panel panel-franja clasificar" aria-label="Sin clasificar" hidden></section>
+          <section id="racha" data-hoy="racha" data-dia class="panel" aria-label="Racha"></section>
+          <section id="comparar" data-hoy="comparar" data-dia class="panel" aria-label="Hoy contra ayer y tu media"></section>
+          <section id="reparto" data-hoy="reparto" data-dia class="panel" aria-label="Reparto del día"></section>
+          <section id="mejor-hora" data-hoy="mejor-hora" data-dia class="panel" aria-label="Tu mejor hora"></section>
+          <section id="top-webs" data-hoy="webs" data-dia class="panel" aria-label="Webs de hoy"></section>
+          <section id="top-apps" data-hoy="apps" data-dia class="panel" aria-label="Apps de hoy"></section>
+          <section id="proximo" data-hoy="proximo" data-dia class="panel" aria-label="Próximo horario"></section>
+        </div>
+      </section>
+
+      <!-- TIEMPO: el día (los paneles que no están en Hoy), la semana y las sesiones -->
+      <section data-tab="dia" class="vista" aria-labelledby="t-dia" hidden>
+        <div class="vista-cabeza"><h1 id="t-dia" class="fecha">Tiempo</h1></div>
+        <div id="dia-rejilla" class="hoy-rejilla"></div>
+        <p id="dia-vacio" class="ajustes-titulo" hidden>Los paneles del día los tienes todos en Hoy. Los que quites en <a href="#ajustes">Ajustes</a> salen aquí.</p>
+      </section>
+
+      <section data-tab="semana" class="vista" aria-labelledby="t-semana" hidden>
+        <div class="vista-cabeza"><h1 id="t-semana" class="fecha">Tiempo</h1></div>
+        <section class="panel panel-ancho" data-semana="grande" aria-label="Los últimos 7 días"></section>
+        <div class="fila-dos">
+          <section id="top-webs-semana" class="panel" aria-label="Webs de la semana"></section>
+          <section id="top-apps-semana" class="panel" aria-label="Apps de la semana"></section>
+        </div>
+      </section>
+
+      <section data-tab="sesiones" class="vista" aria-labelledby="t-sesiones" hidden>
+        <div class="vista-cabeza"><h1 id="t-sesiones" class="fecha">Tiempo</h1></div>
+        <section class="panel panel-sesion" data-sesion aria-label="Sesión de focus"></section>
+        <section id="sesiones-lista" class="panel panel-ancho" aria-label="Sesiones de hoy"></section>
+      </section>
+
+      <section data-tab="horarios" class="vista" aria-labelledby="t-horarios" hidden>
+        <div class="vista-cabeza"><h1 id="t-horarios" class="fecha">Reglas</h1></div>
+        <section id="horarios-lista" class="panel panel-ancho" aria-label="Horarios"></section>
+      </section>
+
+      <!-- AJUSTES -->
+      <section data-tab="ajustes" class="vista" aria-labelledby="t-ajustes" hidden>
+        <div class="vista-cabeza"><h1 id="t-ajustes" class="fecha">Ajustes</h1></div>
+        <div id="prefs-cuerpo"></div>
+      </section>
+      <section data-tab="limites" class="vista" aria-labelledby="t-limites" hidden>
+        <div class="vista-cabeza"><h1 id="t-limites" class="fecha">Ajustes</h1></div>
+        <div id="ajustes-cuerpo"></div>
+      </section>
+
+      <!-- REGLAS -->
+      <section data-tab="reglas" class="vista" aria-labelledby="t-reglas" hidden>
+        <div class="vista-cabeza"><h1 id="t-reglas" class="fecha">Reglas</h1></div>
+        <div id="reglas-cuerpo"></div>
+      </section>
+
+      <!-- Las secciones sin sitio fijo (tareas, proyectos, calendario, Claude…): tareas/app.js -->
+      <section id="modulo" class="vista gsd" hidden></section>
+    </main>
+
+    <div id="overlay" class="gsd" hidden></div>
+
+    <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+    <div id="avisos" class="avisos" aria-live="polite"></div>
+
+    <dialog id="friccion" class="dialogo" aria-labelledby="friccion-titulo">
+      <p id="friccion-paso" class="friccion-paso"></p>
+      <h2 id="friccion-titulo">¿De verdad?</h2>
+      <p id="friccion-que" class="friccion-que"></p>
+      <p id="friccion-desafio" class="friccion-desafio"></p>
+      <div id="friccion-cuerpo"></div>
+      <p id="friccion-error" class="friccion-error" role="alert"></p>
+      <button id="friccion-rendirse" type="button" class="enlace">Me echo atrás (no cambia nada)</button>
+    </dialog>
+
+    <dialog id="caducada" class="dialogo" aria-labelledby="caducada-titulo">
+      <h2 id="caducada-titulo">Vuelve a abrir el panel</h2>
+      <p class="friccion-que">
+        Por seguridad, el panel se abre desde el icono de STAY HARD (barra de arriba o escritorio) o con
+        <code>python3 -m focus panel</code>. Esta ventana ya no tiene permiso (¿se reinició el vigilante?).
+      </p>
+    </dialog>
+  </body>
+</html>

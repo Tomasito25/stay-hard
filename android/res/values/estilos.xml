@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#070708</color>
+    <!-- Los de Look.java, para los widgets. -->
+    <color name="texto">#f4f4f4</color>
+    <color name="tenue">#9a9aa1</color>
+    <color name="raya">#26262a</color>
+    <style name="Oscuro" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:statusBarColor">@color/fondo</item>
+        <item name="android:navigationBarColor">@color/fondo</item>
+        <item name="android:colorAccent">#e10600</item>
+    </style>
+</resources>
