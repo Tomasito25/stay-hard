@@ -49,7 +49,14 @@ export const state = {
 
 const listeners = new Set();
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
-function emit() { for (const fn of listeners) fn(); }
+let juntando = 0;
+function emit() { if (!juntando) for (const fn of listeners) fn(); }
+
+/** Varios cambios en un solo gesto: viajan en la misma petición y la pantalla se dibuja una vez, al acabar. */
+export async function together(fn) {
+  juntando += 1;
+  try { return await fn(); } finally { juntando -= 1; emit(); }
+}
 
 const touched = emit;
 
@@ -810,6 +817,15 @@ export async function postpone(id, when) {
     postponeCount: count,
   });
   return t;
+}
+
+/** El día de una tarea, sin abrir su ficha. Si ya tenía, queda registrado como al posponerla. Sin fecha, se le quita. */
+export async function setDay(id, date) {
+  const t = byId(id);
+  if (!t) return null;
+  if (t.status === STATUS.WAITING) return updateTask(id, { dueDate: date });
+  if (!date) return updateTask(id, { dueDate: null, isCommitment: false, isOneThing: false, status: t.status === STATUS.SCHEDULED ? STATUS.NEXT : undefined });
+  return t.dueDate ? postpone(id, date) : schedule(id, date);
 }
 
 /* -------------------------------- Proyectos ------------------------------ */
@@ -1856,6 +1872,22 @@ export async function undoable(ids, fn) {
     if (!igual(antes.plan, luego.plan) && igual(state.plan, luego.plan)) await savePlan(antes.plan && antes.plan.day === today() ? antes.plan.items : []);
     else touched();
   };
+}
+
+/**
+ * Lo mismo a varias tareas, en un solo gesto. Devuelve cómo deshacerlo: vuelve también lo borrado, y lo que
+ * haya nacido al hacerlo (la siguiente de una que se repite) desaparece si no la has hecho ya.
+ */
+export async function toMany(ids, fn) {
+  const habia = new Map(state.tasks.map((t) => [t.id, t]));
+  const deshacer = await together(() => undoable(ids, async () => { for (const id of ids) if (byId(id)) await fn(id); }));
+  const fuera = [...habia.values()].filter((t) => !byId(t.id));
+  const nuevas = state.tasks.filter((t) => !habia.has(t.id)).map((t) => t.id);
+  return () => together(async () => {
+    for (const t of fuera) if (!byId(t.id)) { state.tasks.push(t); await persistTask(t); }
+    for (const id of nuevas) if (byId(id) && !byId(id).completed) await remove(id);
+    await deshacer();
+  });
 }
 
 /** Pone una tarea la primera de hoy, sin tocar nada más de ella. */

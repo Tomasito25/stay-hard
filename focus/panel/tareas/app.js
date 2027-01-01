@@ -10,6 +10,7 @@ import * as db from './db.js';
 import * as S from './store.js';
 import * as focus from './focus.js';
 import * as search from './search.js';
+import * as bulk from './bulk.js';
 import * as viewkeys from './viewkeys.js';
 import { openHelp } from './help.js';
 import { refresh as mirarClaude } from './claude.js';
@@ -90,6 +91,7 @@ function render() {
   const main = $('#modulo');
   const y = window.scrollY;
   conservar(main, () => main.replaceChildren(vista(arg)));
+  bulk.sync();
   window.scrollTo(0, y);
   applyCursor();
 }
@@ -156,12 +158,19 @@ function chooseOneThing() {
   });
 }
 
+function elegirVarias() {
+  if (!$('#modulo .elegir-varias')) return false; // solo donde hay listas de tareas
+  if (bulk.active()) bulk.stop(); else bulk.start($('#modulo'));
+  return true;
+}
+
 document.addEventListener('keydown', (e) => {
   // Un desafío abierto (dialog) o un panel que ya usó la tecla mandan sobre los atajos.
   if (e.defaultPrevented || !S.state.ready || document.querySelector('dialog[open]')) return;
 
   if (e.key === 'Escape') {
     if (anyOpen()) { e.preventDefault(); closeTop(); return; }
+    if (bulk.active()) { e.preventDefault(); bulk.stop(); return; }
     if (viewkeys.run(e)) { e.preventDefault(); return; }
     if (cursor >= 0) { cursor = -1; applyCursor(); }
     return;
@@ -187,10 +196,12 @@ document.addEventListener('keydown', (e) => {
     if ((e.key === ' ' || e.key === 'Enter') && !enControl) {
       const t = cursorTask();
       if (!t) return false;
+      if (bulk.active()) { bulk.toggle(t.id); applyCursor(); return true; }
       if (e.key === ' ') completeToggle(t.id); else openEditor(t.id);
       return true;
     }
     if (k === 'n') { openCapture(); return true; }
+    if (k === 'v') return elegirVarias();
     if (k === 'f') { startFirst(); return true; }
     if (k === 'o') { chooseOneThing(); return true; }
     if (k === '/') { search.open(); return true; }
@@ -241,11 +252,14 @@ document.addEventListener('panel:estado', () => {
 
 document.addEventListener('panel:vista', () => {
   viewkeys.clear();
+  bulk.stop();
   cursor = -1;
   window.scrollTo(0, 0);
   render();
 });
 addEventListener('gsd:rerender', render);
+addEventListener('gsd:elegir', () => elegirVarias());
+document.getElementById('buscar')?.addEventListener('click', () => { if (S.state.ready) search.open(); });
 addEventListener('beforeunload', (e) => { if (db.pending()) e.preventDefault(); });
 
 async function arrancar() {

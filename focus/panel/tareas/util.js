@@ -54,6 +54,14 @@ export const uid = () =>
 
 export const now = () => new Date().toISOString();
 
+/* --------------------------------- Texto --------------------------------- */
+
+/** Sin mayúsculas ni tildes: como se compara lo que se busca. */
+export const plain = (text) => String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** ¿Están todas las palabras de `query` en el texto? En cualquier orden y aunque estén a medias. */
+export const hasWords = (text, query) => { const donde = plain(text); return plain(query).split(/\s+/).every((w) => donde.includes(w)); };
+
 /* --------------------------------- Fechas -------------------------------- */
 
 const pad = (n) => String(n).padStart(2, '0');

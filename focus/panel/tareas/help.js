@@ -43,6 +43,7 @@ const ATAJOS = [
       ['Espacio', 'Completar la tarea marcada (se puede deshacer)'],
       ['Enter', 'Abrir la ficha de la tarea'],
       ['M', 'Mover de columna la tarjeta con el foco'],
+      ['V', 'Elegir varias y cambiarlas a la vez: proyecto, día, duración, hechas… Con Mayús, todo un tramo'],
     ],
   },
   {
@@ -78,7 +79,7 @@ const ATAJOS = [
   {
     grupo: 'LA PANTALLA',
     items: [
-      ['/', 'Buscar en todo'],
+      ['/', 'Buscar en todo. Lo encontrado también se puede cambiar a la vez'],
       ['Ctrl K', 'Buscar en todo'],
       ['Flechas', 'Calendario: semana o mes anterior y siguiente'],
       ['?', 'Esta ayuda'],

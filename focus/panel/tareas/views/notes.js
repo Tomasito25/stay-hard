@@ -23,7 +23,7 @@ export function render() {
   const todas = S.noteList();
   const fijadas = todas.filter((t) => t.pinned).length;
 
-  add(wrap, tasksHead(noteBar({ projectId: filtro.proyecto || null })), h('p', { class: 'intro', text: V.notesLine(todas.length, fijadas) }));
+  add(wrap, tasksHead(noteBar({ projectId: filtro.proyecto || null }), { varias: false }), h('p', { class: 'intro', text: V.notesLine(todas.length, fijadas) }));
 
   /* -------------------------------- Filtros ------------------------------- */
 

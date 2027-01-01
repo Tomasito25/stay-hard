@@ -1,6 +1,6 @@
 /* Piezas de interfaz compartidas: capas, filas, editor, friccion. */
 
-import { add, h, icon, holdToConfirm, toast, focusSoon, relDate, dayLong, fmtDate, fmtLong, today, tomorrow, addDays, daysBetween, iso, parseISO, edited, settle } from './util.js';
+import { add, h, icon, hasWords, holdToConfirm, toast, focusSoon, relDate, dayLong, dayShort, fmtDate, fmtLong, today, tomorrow, addDays, daysBetween, iso, parseISO, edited, settle } from './util.js';
 import * as db from './db.js';
 import * as S from './store.js';
 import * as V from './voice.js';
@@ -1762,10 +1762,16 @@ export const captureBar = () => lineForm({
 });
 
 /** La cabecera de todas las vistas de Tareas: cuánto hay, las vistas y dónde apuntar algo más. */
-export function tasksHead(linea = captureBar()) {
+export function tasksHead(linea = captureBar(), { varias = true } = {}) {
   const n = (cuantas, texto) => [h('strong', { text: String(cuantas) }), ` ${texto}`];
-  return pageHead('Tareas', [...n(S.todayList().length, 'para hoy'), ' · ', ...n(S.inbox().length, 'por ordenar'), ' · ', ...n(S.waitingList().length, 'en espera')], linea);
+  return pageHead('Tareas', [...n(S.todayList().length, 'para hoy'), ' · ', ...n(S.inbox().length, 'por ordenar'), ' · ', ...n(S.waitingList().length, 'en espera')], [linea, varias ? bulkButton() : null]);
 }
+
+/** Empieza a elegir varias a la vez (bulk.js). */
+export const bulkButton = () => h('button', {
+  class: 'enlace elegir-varias', type: 'button', title: 'Cambiar varias a la vez (V)', text: 'Elegir varias',
+  onclick: () => dispatchEvent(new CustomEvent('gsd:elegir')),
+});
 
 /* -------------------------------- Secciones ------------------------------ */
 
@@ -1824,24 +1830,48 @@ export function pageHead(title, sub = null, resto = null) {
 
 /* ------------------------------ Selector ---------------------------------- */
 
+const CON_BUSCADOR = 8; // a partir de aquí, buscar cuesta menos que mirar
+
+/** Una lista de la que se elige una cosa: filas {title, bits, go}. Si es larga, con buscador. */
+export function pickFrom({ title, rows, empty = 'No hay nada que elegir.' }) {
+  const lista = rows.map(({ title: nombre, bits = [], go }) => {
+    const el = h('button', { class: 'row', type: 'button', onclick: () => { closeTop(); go(); } },
+      h('div', { class: 'row-body' },
+        h('div', { class: 'row-title', text: nombre }),
+        bits.length ? h('div', { class: 'row-sub' }, bits.map((b) => h('span', { text: b }))) : null));
+    return { el, texto: [nombre, ...bits].join(' ') };
+  });
+  const nada = h('div', { class: 'empty', role: 'status', text: 'Nada con eso. Prueba con menos letras.' });
+  nada.hidden = true;
+  const busca = h('input', {
+    class: 'input pick-busca', type: 'search', placeholder: `Buscar entre ${rows.length}`, 'aria-label': 'Buscar en esta lista', autocomplete: 'off', spellcheck: 'false',
+    // En el móvil no: el teclado taparía la lista antes de verla.
+    'data-autofocus': !!globalThis.matchMedia && matchMedia('(pointer: fine)').matches,
+  });
+  busca.addEventListener('input', () => {
+    for (const { el, texto } of lista) el.hidden = !hasWords(texto, busca.value.trim());
+    nada.hidden = lista.some(({ el }) => !el.hidden);
+  });
+  busca.addEventListener('keydown', (e) => {
+    const primera = lista.find(({ el }) => !el.hidden);
+    if (!primera || (e.key !== 'Enter' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    if (e.key === 'Enter') primera.el.click(); else primera.el.focus();
+  });
+  return openSheet(sheet({
+    title,
+    body: rows.length ? [rows.length > CON_BUSCADOR ? busca : null, h('div', { class: 'rows' }, lista.map(({ el }) => el)), nada] : h('div', { class: 'empty', text: empty }),
+  }));
+}
+
 /** Elegir una tarea existente sin salir de la pantalla actual. */
 export function pickTask({ title, tasks, empty = 'No hay candidatas.', onPick }) {
-  const list = tasks.length
-    ? h('div', { class: 'rows' }, tasks.map((t) => {
-      const row = h('button', { class: 'row', type: 'button' },
-        h('div', { class: 'row-body' },
-          h('div', { class: 'row-title', text: t.title }),
-          (() => {
-            const bits = [];
-            if (t.projectId) { const p = S.projectById(t.projectId); if (p) bits.push(S.projectLabel(p)); }
-            if (t.context) bits.push(t.context);
-            if (t.status === S.STATUS.INBOX) bits.push('BANDEJA');
-            return bits.length ? h('div', { class: 'row-sub' }, bits.map((b) => h('span', { text: b }))) : null;
-          })()));
-      row.addEventListener('click', () => { closeTop(); onPick(t); });
-      return row;
-    }))
-    : h('div', { class: 'empty', text: empty });
-
-  return openSheet(sheet({ title, body: list }));
+  const bits = (t) => [
+    t.projectId && S.projectLabel(S.projectById(t.projectId)),
+    t.context,
+    t.minutes && minutesText(t.minutes),
+    t.deadline && `tope ${dayShort(t.deadline)}`,
+    t.status === S.STATUS.INBOX && 'BANDEJA',
+  ].filter(Boolean);
+  return pickFrom({ title, empty, rows: tasks.map((t) => ({ title: t.title, bits: bits(t), go: () => onPick(t) })) });
 }
