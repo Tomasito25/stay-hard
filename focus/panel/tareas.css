@@ -33,7 +33,7 @@
   .linea > label { display: block; margin-bottom: 6px; color: var(--apagado); font-size: 14px; }
   .linea-fila { display: flex; align-items: flex-start; gap: 8px; }
   .linea-fila > .assist-wrap, .linea-fila > .input { flex: 1; min-width: 0; }
-  .linea .capture-echo:empty { display: none; }
+  .capture-echo[role="group"]:empty { display: none; }
   /* Las marcas flotan, y solo mientras se escribe: si empujaran la página, al salir del campo se perdería el clic. */
   .linea .assist-legend { display: none; position: absolute; z-index: 4; top: 100%; left: 0; right: 0; margin: 2px 0 0; padding: 8px; border: 2px solid var(--base); background: var(--panel); }
   .linea:focus-within .assist-legend { display: flex; }
@@ -374,6 +374,11 @@
   .name-with-code .input { flex: 1; }
   .capture-echo { min-height: 20px; margin-top: 6px; color: var(--apagado); font-size: 14px; }
   .capture-echo.on { color: var(--texto); }
+  .capture-echo[role="group"] { display: flex; flex-wrap: wrap; gap: 6px; }
+  .entendido { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; max-width: 100%; padding: 4px 8px 4px 11px; border: 1px solid var(--texto-2); background: var(--panel-2); color: var(--texto); font-size: 15px; text-align: left; cursor: pointer; }
+  .entendido .icon { flex: none; width: 14px; height: 14px; color: var(--apagado); }
+  .entendido:hover { border-color: var(--rojo); }
+  .entendido:hover .icon { color: var(--texto); }
   .capture { max-width: 720px; margin: 12vh auto 0; }
   .capture-hint { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; color: var(--texto-2); font-size: 14px; }
   .capture-log { display: flex; flex-direction: column; gap: 6px; margin-top: 22px; }

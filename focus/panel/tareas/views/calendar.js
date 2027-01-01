@@ -23,9 +23,10 @@
 import { add, h, icon, iso, today, addDays, parseISO, monthName, fmtLong, weekStart, daysBetween, toast } from '../util.js';
 import * as S from '../store.js';
 import * as viewkeys from '../viewkeys.js';
+import { understood } from '../assist.js';
 import {
   pageHead, section, openEditor, openPostpone, completeToggle, openDelegate,
-  openCountdownForm, countdownCard, habitDayAction, openHabitForm,
+  openCountdownForm, countdownCard, habitDayAction, openHabitForm, vaciar,
 } from '../components.js';
 
 const DOW = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
@@ -277,17 +278,13 @@ function campoDia(fecha, clave) {
     dataset: { keepFocus: `cal-add-${clave}-${fecha}` },
     title: `Nueva tarea para el ${fmtLong(fecha)}`,
   });
+  const entendido = understood(input, { day: fecha });
   input.addEventListener('keydown', async (e) => {
-    if (e.key !== 'Enter') return;
-    const valor = input.value.trim();
-    if (!valor) return;
+    if (e.key !== 'Enter' || !input.value.trim()) return;
     e.preventDefault();
-    input.value = '';
-    const t = await S.captureSmart(valor);
-    if (!t) return;
-    if (!t.dueDate) await S.schedule(t.id, fecha);
+    await S.captureSmart(...vaciar(input, entendido));
   });
-  return input;
+  return [input, entendido.caja];
 }
 
 /* ---------------------------------- Semana -------------------------------- */

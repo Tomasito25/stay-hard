@@ -4,8 +4,8 @@ import { add, h, icon, hasWords, holdToConfirm, toast, focusSoon, relDate, dayLo
 import * as db from './db.js';
 import * as S from './store.js';
 import * as V from './voice.js';
-import { parseCapture, describe, parseRecurrence, parseDate } from './parse.js';
-import { withAssist } from './assist.js';
+import { parseRecurrence, parseDate } from './parse.js';
+import { understood, withAssist } from './assist.js';
 import * as focus from './focus.js';
 import { minutesText } from './plan.js';
 
@@ -910,7 +910,7 @@ export function noteGrid(notas, { empty = 'Ninguna anotación.', showProject = t
 
 /** Anotación rápida. Admite #proyecto y @contexto: archivar no debe costar más que escribir. */
 export const noteBar = ({ projectId = null, key = 'nota-nueva' } = {}) => lineForm({
-  label: 'Anotación nueva', key, assist: !projectId, boton: 'Anotar',
+  label: 'Anotación nueva', key, assist: !projectId, natural: false, boton: 'Anotar',
   placeholder: projectId ? 'Lo que sepas de este proyecto y no sea trabajo' : 'El wifi del taller es… #puente',
   guardar: async (valor) => ((await S.createNote(valor, { projectId })) ? 'Anotada.' : null),
 });
@@ -1673,31 +1673,18 @@ export function openCapture() {
     autocomplete: 'off',
     spellcheck: 'false',
   });
-  const eco = h('div', { class: 'capture-echo' });
   const log = h('div', { class: 'capture-log' });
   let n = 0;
+  const entendido = understood(input);
   // Antes que cualquier otro manejador: con la lista abierta, Enter elige.
-  const conAyuda = withAssist(input, { echo: eco });
+  const conAyuda = withAssist(input, { echo: entendido.caja });
 
-  const refrescar = () => {
-    const p = parseCapture(input.value, {
-      projects: S.selectableProjects(),
-      contexts: S.allContexts(),
-    });
-    const linea = describe(p, { projects: S.selectableProjects(), recurrenceLabel: S.recurrenceLabel });
-    eco.textContent = linea;
-    eco.classList.toggle('on', !!linea);
-  };
-
-  input.addEventListener('input', refrescar);
   input.addEventListener('keydown', async (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const valor = input.value.trim();
     if (!valor) { closeTop(); return; }
-    input.value = '';
-    refrescar();
-    const t = await S.captureSmart(valor);
+    const t = await S.captureSmart(...vaciar(input, entendido));
     if (!t) return;
     n += 1;
     const ok = await db.saved();
@@ -1724,30 +1711,30 @@ function savedLine(t) {
   return `Guardada${p ? ` en ${p.name}` : ''}${t.dueDate ? ` para ${dayLong(t.dueDate)}` : ''}: ${t.title}.`;
 }
 
+/** Deja el campo listo para otra y devuelve lo que había: el texto y cómo leerlo. */
+export function vaciar(input, { opciones }) {
+  const escrito = [input.value.trim(), opciones()];
+  input.value = '';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  return escrito;
+}
+
 let lineas = 0;
 
 /**
- * Una línea y ya está guardada. `guardar(texto)` devuelve lo que hay que decir, o nada.
+ * Una línea y ya está guardada. `guardar(texto, como)` devuelve lo que hay que decir, o nada; `como` es lo que la
+ * persona ha dicho que no era eso, para captureSmart. Con `natural` en false solo se leen las marcas.
  * Lo escrito y el foco sobreviven a que la pantalla se redibuje (data-keep-focus).
  */
-export function lineForm({ label, placeholder, key, guardar, assist = true, boton = 'Guardar' }) {
+export function lineForm({ label, placeholder, key, guardar, assist = true, natural = true, boton = 'Guardar' }) {
   const id = `linea-${lineas += 1}`;
   const input = h('input', { id, class: 'input', type: 'text', placeholder, autocomplete: 'off', spellcheck: 'false', dataset: { keepFocus: key } });
-  const eco = h('div', { class: 'capture-echo' });
-  const campo = assist ? withAssist(input, { echo: eco }) : input;
-  const refrescar = () => {
-    if (!assist) return;
-    eco.textContent = describe(parseCapture(input.value, { projects: S.selectableProjects(), contexts: S.allContexts() }), { projects: S.selectableProjects(), recurrenceLabel: S.recurrenceLabel });
-    eco.classList.toggle('on', !!eco.textContent);
-  };
-  input.addEventListener('input', refrescar);
+  const entendido = assist ? understood(input, { natural }) : { opciones: () => ({ natural }) };
+  const campo = assist ? withAssist(input, { echo: entendido.caja }) : input;
   const enviar = async (e) => {
     e.preventDefault();
-    const valor = input.value.trim();
-    if (!valor) { input.focus(); return; }
-    input.value = '';
-    refrescar();
-    const dicho = await guardar(valor);
+    if (!input.value.trim()) { input.focus(); return; }
+    const dicho = await guardar(...vaciar(input, entendido));
     if (dicho) toast(dicho);
   };
   return h('form', { class: 'linea', onsubmit: enviar },
@@ -1757,8 +1744,8 @@ export function lineForm({ label, placeholder, key, guardar, assist = true, boto
 
 /** La captura de siempre: con detalles va a su sitio, y sin ellos, a la bandeja. */
 export const captureBar = () => lineForm({
-  label: 'Captura rápida', placeholder: 'Comprar madera #puente ^viernes 30min', key: 'captura',
-  guardar: async (valor) => { const t = await S.captureSmart(valor); return t && savedLine(t); },
+  label: 'Captura rápida', placeholder: 'Entregar el ensayo el viernes', key: 'captura',
+  guardar: async (...linea) => { const t = await S.captureSmart(...linea); return t && savedLine(t); },
 });
 
 /** La cabecera de todas las vistas de Tareas: cuánto hay, las vistas y dónde apuntar algo más. */

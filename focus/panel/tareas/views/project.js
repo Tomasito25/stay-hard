@@ -125,11 +125,11 @@ function pasos(p, w) {
       h('p', { text: 'Hecho. A por el siguiente.' }),
       p.status === 'done' ? null : h('button', { class: 'boton boton-fuerte', type: 'button', text: 'Dar el proyecto por terminado', onclick: () => S.updateProject(p.id, { status: 'done' }) })) : null,
     lineForm({
-      label: 'Añadir paso', placeholder: 'Escribir la conclusión 40min', key: `paso-${p.id}`, boton: 'Añadir',
-      guardar: async (valor) => {
-        const { title, minutes, dueDate } = parseCapture(valor, { projects: [], contexts: S.allContexts() });
+      label: 'Añadir paso', placeholder: 'Escribir la conclusión mañana, 40 min', key: `paso-${p.id}`, boton: 'Añadir',
+      guardar: async (valor, como) => {
+        const paso = parseCapture(valor, { projects: S.selectableProjects(), contexts: S.allContexts(), ...como });
         // En un proyecto recién creado los pasos van en orden desde el primero.
-        await S.addStep(p.id, { title: title || valor, minutes, dueDate, ordered: orden || !lista.length });
+        await S.addStep(p.id, { ...paso, title: paso.title || valor, ordered: orden || !lista.length });
       },
     }),
     stepsBox(p) || h('div', { class: 'botones' },

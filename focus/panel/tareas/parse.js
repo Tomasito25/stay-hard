@@ -1,22 +1,23 @@
 /*
- * Captura enriquecida sin formularios.
+ * Captura enriquecida sin formularios: se escribe una línea y ya. Los detalles van dentro del propio texto,
+ * escritos como se habla (natural.js) o con marcas:
  *
- * Se escribe una linea y ya. Los detalles van dentro del propio texto:
- *
+ *   Entregar el ensayo el viernes a las 17:00
  *   Comprar PLA @calle !mañana
- *   Revisar el analisis #fisica !!
  *   Sacar la basura *lun,mie,vie
  *   Entregar la memoria ^20/09
  *
  *   @  contexto        !  fecha planificada     #  proyecto (#P04 o nombre)
- *   *  repeticion      ^  fecha tope            %  aviso (%9:00, %mañana-18)
+ *   *  repetición      ^  fecha tope            %  aviso (%9:00, %mañana-18)
  *   !! no negociar
  *
- * Nada que no se entienda se queda en el titulo: aqui no se pierde texto.
+ * Nada que no se entienda se pierde: se queda en el título.
  */
 
 import { minutesText } from './plan.js';
-import { today, addDays, iso, parseISO } from './util.js';
+import { understand } from './natural.js';
+import { firstDate, recurrenceLabel } from './recur.js';
+import { today, addDays, iso, parseISO, plain as limpio, dayLong } from './util.js';
 
 const DIAS = {
   dom: 0, domingo: 0,
@@ -27,11 +28,6 @@ const DIAS = {
   vie: 5, viernes: 5,
   sab: 6, sabado: 6,
 };
-
-const limpio = (s) => String(s || '')
-  .toLowerCase()
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '');
 
 /* --------------------------------- Fechas -------------------------------- */
 
@@ -124,14 +120,14 @@ export function parseReminder(raw) {
   return { day, time: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` };
 }
 
+const hhmm = () => new Date().toTimeString().slice(0, 5);
+
 /** Día del aviso: el escrito, o el de acción, o hoy (mañana si la hora ya pasó). */
 export function resolveReminder(r, dueDate = null) {
   if (!r) return null;
   if (r.day) return `${r.day}T${r.time}`;
   if (dueDate) return `${dueDate}T${r.time}`;
-  const ahora = new Date();
-  const hhmm = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
-  return `${r.time > hhmm ? today() : addDays(today(), 1)}T${r.time}`;
+  return `${r.time > hhmm() ? today() : addDays(today(), 1)}T${r.time}`;
 }
 
 /* -------------------------------- Contexto ------------------------------- */
@@ -159,103 +155,99 @@ function matchProject(valor, proyectos) {
 
 /* --------------------------------- Parser -------------------------------- */
 
-/** «30min», «1h», «1h30»: cuánto dura. Con más de seis horas suele ser una hora del reloj («17h»). */
-const DURACION = /^(?:(\d)h(?:([0-5]?\d)(?:min)?)?|(\d{1,3})min)$/i;
-export function parseDuration(palabra) {
-  const m = DURACION.exec(palabra);
-  if (!m || Number(m[1] || 0) > 6) return null;
-  return (m[3] ? Number(m[3]) : Number(m[1]) * 60 + Number(m[2] || 0)) || null;
+/** Qué dice cada marca. Devuelve los campos, o nada si no se entiende: entonces es texto. */
+function marca(palabra, { projects, contexts }) {
+  if (palabra === '!!') return { isCommitment: true };
+  const valor = palabra.slice(1);
+  if (!valor) return null;
+  const si = (campo, v) => (v ? { [campo]: v } : null);
+  switch (palabra[0]) {
+    case '@': return { context: normContext(valor, contexts) };
+    case '#': { const p = matchProject(valor, projects); return p ? { projectId: p.id } : { projectName: valor.replace(/[-_]/g, ' ') }; }
+    case '!': return si('dueDate', parseDate(valor));
+    case '^': return si('deadline', parseDate(valor));
+    case '*': return si('recurrence', parseRecurrence(valor));
+    case '%': return si('aviso', parseReminder(valor));
+    default: return null;
+  }
 }
 
-export function parseCapture(raw, { projects = [], contexts = [] } = {}) {
-  const out = {
-    title: '',
-    context: null,
-    projectId: null,
-    projectName: null,
-    dueDate: null,
-    deadline: null,
-    reminder: null,
-    recurrence: null,
-    isCommitment: false,
-    minutes: null,
-  };
-  let aviso = null;
+const TAPADO = '\u0000';
+const tapar = (text, trozos) => trozos.reduce((t, x) => t.slice(0, x.start) + TAPADO.repeat(x.end - x.start) + t.slice(x.end), text);
 
-  const resto = [];
-  const junto = String(raw || '').replace(/(^|\s)(\d{1,3})\s+min(?=\s|$)/gi, '$1$2min');
-  for (const palabra of junto.split(/\s+/).filter(Boolean)) {
-    if (palabra === '!!') { out.isCommitment = true; continue; }
-    const dura = /^las?$/i.test(resto.at(-1) || '') ? null : parseDuration(palabra); // «a las 5h» es una hora
-    if (dura) { out.minutes = dura; continue; }
-
-    const marca = palabra[0];
-    const valor = palabra.slice(1);
-    if (!valor) { resto.push(palabra); continue; }
-
-    if (marca === '@') { out.context = normContext(valor, contexts); continue; }
-    if (marca === '#') {
-      const p = matchProject(valor, projects);
-      if (p) out.projectId = p.id;
-      else out.projectName = valor.replace(/[-_]/g, ' ');
-      continue;
-    }
-    if (marca === '!') {
-      const d = parseDate(valor);
-      if (d) { out.dueDate = d; continue; }
-      resto.push(palabra);
-      continue;
-    }
-    if (marca === '*') {
-      const r = parseRecurrence(valor);
-      if (r) { out.recurrence = r; continue; }
-      resto.push(palabra);
-      continue;
-    }
-    if (marca === '^') {
-      const d = parseDate(valor);
-      if (d) { out.deadline = d; continue; }
-      resto.push(palabra);
-      continue;
-    }
-    if (marca === '%') {
-      const r = parseReminder(valor);
-      if (r) { aviso = r; continue; }
-      resto.push(palabra);
-      continue;
-    }
-    resto.push(palabra);
+/**
+ * Lo que dice una línea. `found` es dónde lo dice, para enseñarlo y poder quitarlo: [{ fields, start, end, phrase }],
+ * con las posiciones de `text`; sin `phrase` es una marca. `ignore`: frases que no eran eso. `day`: para cuándo es si la
+ * línea no lo dice. Con `natural` en false, solo las marcas.
+ */
+export function parseCapture(raw, { projects = [], contexts = [], ignore = new Set(), day = null, natural = true } = {}) {
+  const text = String(raw || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  const dicho = {};
+  const marcas = [];
+  for (const m of text.matchAll(/\S+/g)) {
+    const campos = marca(m[0], { projects, contexts });
+    if (!campos) continue;
+    Object.assign(dicho, campos);
+    marcas.push({ fields: Object.keys(campos), start: m.index, end: m.index + m[0].length });
   }
+  const libre = tapar(text, marcas);
+  const taken = new Set([...Object.keys(dicho), dicho.aviso && 'time']);
+  let { found: frases, time = null, orTime = null, ...visto } = natural ? understand(libre, { taken, ignore }) : { found: [] };
+  let title = titulo(tapar(libre, frases.filter((x) => !x.keep)));
+  // «Mañana», a secas, es un título: si entenderlo lo deja sin nada, no había nada que entender.
+  if (!title && frases.length) { title = titulo(libre); frases = []; visto = {}; time = null; }
 
-  out.title = resto.join(' ').trim();
+  const { aviso = time && { day: null, time }, ...campos } = { ...visto, ...dicho };
+  const out = {
+    title, context: null, projectId: null, projectName: null, dueDate: day, deadline: null, recurrence: null, isCommitment: false, minutes: null,
+    ...campos, text, found: [...marcas, ...frases],
+  };
+  if (orTime && !out.recurrence && (out.dueDate || today()) === today() && aviso.time <= hhmm() && orTime > hhmm()) aviso.time = orTime;
+  // Lo que se repite empieza el primer día que toca; si su hora de hoy ya ha pasado, el siguiente.
+  if (out.recurrence && !campos.dueDate) {
+    out.dueDate = firstDate(out.recurrence, day || (aviso ? resolveReminder(aviso).slice(0, 10) : today()));
+  }
   out.reminder = resolveReminder(aviso, out.dueDate);
+  if (time && !out.dueDate) out.dueDate = out.reminder.slice(0, 10); // «a las 18:00» es hoy a las 18:00, no cuando sea
   return out;
 }
 
-/** Lo entendido, en una linea, para que el usuario lo vea antes de guardar. */
-export function describe(parsed, { projects = [], recurrenceLabel = () => '' } = {}) {
-  const bits = [];
-  if (parsed.dueDate) bits.push(fechaCorta(parsed.dueDate));
-  if (parsed.deadline) bits.push(`TOPE ${fechaCorta(parsed.deadline)}`);
-  if (parsed.context) bits.push(parsed.context);
-  if (parsed.projectId) {
-    const p = projects.find((x) => x.id === parsed.projectId);
-    if (p) bits.push(`${p.code ? `${p.code}-` : ''}${p.name}`);
-  } else if (parsed.projectName) {
-    bits.push(`${parsed.projectName} (proyecto nuevo)`);
-  }
-  if (parsed.reminder) bits.push(`AVISO ${fechaCorta(parsed.reminder.slice(0, 10))} ${parsed.reminder.slice(11, 16)}`);
-  if (parsed.recurrence) bits.push(recurrenceLabel(parsed.recurrence));
-  if (parsed.minutes) bits.push(minutesText(parsed.minutes));
-  if (parsed.isCommitment) bits.push('NO NEGOCIAR');
-  return bits.join('  ·  ');
+/** Lo que queda al quitar lo entendido, sin los huecos ni los signos que dejaría colgando. */
+function titulo(texto) {
+  const limpia = texto.replace(/\(\s*\u0000+\s*\)/g, ' ').replace(/\u0000+/g, ' ').replace(/\s+([,.;:)?!])/g, '$1').replace(/\s+/g, ' ')
+    .replace(/^[\s,.;:·-]+(?=\S)|[\s,;:·-]+$/g, '').trim();
+  if (texto[0] !== TAPADO) return limpia;
+  const nombre = limpia.replace(/^del? (?=\S)/i, ''); // «1 hora de inglés» es «Inglés»
+  return nombre.charAt(0).toUpperCase() + nombre.slice(1);
 }
 
-function fechaCorta(d) {
-  const diff = Math.round((parseISO(d) - parseISO(today())) / 86400000);
-  if (diff === 0) return 'HOY';
-  if (diff === 1) return 'MAÑANA';
-  if (diff < 0) return `HACE ${-diff}D`;
-  if (diff <= 7) return `+${diff}D`;
-  return d;
+/* ------------------------------ Lo entendido ------------------------------ */
+
+/** Qué decir de cada campo. `dicho`: los campos que salen en la línea, y `day`, el de la columna: para no repetir el día. */
+const DECIR = {
+  dueDate: (p) => `para ${dayLong(p.dueDate)}`,
+  deadline: (p) => `fecha tope ${dayLong(p.deadline)}`,
+  aviso: (p, { dicho, day }) => {
+    const dia = p.reminder.slice(0, 10);
+    return `aviso ${dia === p.dueDate && (dicho.has('dueDate') || dicho.has('recurrence') || dia === day) ? '' : `${dayLong(dia)} `}a las ${p.reminder.slice(11)}`;
+  },
+  recurrence: (p, { dicho }) => `${recurrenceLabel(p.recurrence).toLowerCase().replaceAll('·', ', ')}${dicho.has('dueDate') ? '' : `, desde ${dayLong(p.dueDate)}`}`,
+  minutes: (p) => minutesText(p.minutes),
+  context: (p) => p.context,
+  projectId: (p, { projects }) => `en ${projects.find((x) => x.id === p.projectId)?.name || 'su proyecto'}`,
+  projectName: (p) => `en ${p.projectName}, proyecto nuevo`,
+  isCommitment: () => 'no negociar',
+};
+DECIR.time = DECIR.aviso;
+
+/** Lo entendido, para leerlo antes de guardar: [{ label, found }]. Un campo escrito dos veces se dice una: vale el último. */
+export function describe(parsed, { projects = [], day = null } = {}) {
+  const ultimo = new Map(parsed.found.flatMap((f) => f.fields.map((campo) => [campo, f])));
+  const dicho = new Set(ultimo.keys());
+  return parsed.found.toSorted((a, b) => a.start - b.start)
+    .map((found) => ({ found, label: found.fields.filter((c) => ultimo.get(c) === found && DECIR[c]).map((c) => DECIR[c](parsed, { projects, dicho, day })).join(', ') }))
+    .filter((x) => x.label);
 }
+
+/** La línea sin una de sus marcas, para cuando se quita desde lo entendido. */
+export const without = (parsed, { start, end }) => `${parsed.text.slice(0, start)}${parsed.text.slice(end)}`.replace(/\s+/g, ' ').trim();

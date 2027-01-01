@@ -8,7 +8,10 @@
 import * as db from './db.js';
 import { parseCapture } from './parse.js';
 import { GUESS_MIN } from './plan.js';
+import { firstDate, nextDate, normRecurrence } from './recur.js';
 import { uid, now, today, iso, addDays, weekStart, daysBetween, parseISO } from './util.js';
+
+export { firstDate, nextDate, recurrenceLabel } from './recur.js';
 
 export const STATUS = {
   INBOX: 'inbox',
@@ -119,68 +122,6 @@ function normTask(raw) {
   if (out.deadline && !/^\d{4}-\d{2}-\d{2}$/.test(out.deadline)) out.deadline = null;
   if (out.reminder && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(out.reminder)) out.reminder = null;
   return out;
-}
-
-/* ------------------------------- Recurrencia ------------------------------ */
-
-const DIAS_CORTO = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
-
-/** Una regla o nada. Nada de recurrencias a medias en el almacen. */
-export function normRecurrence(r) {
-  if (!r || typeof r !== 'object') return null;
-  if (r.kind === 'daily') return { kind: 'daily' };
-  if (r.kind === 'interval') {
-    const n = Math.max(1, Math.min(365, Number(r.n) || 1));
-    return { kind: 'interval', n };
-  }
-  if (r.kind === 'weekdays') {
-    const days = [...new Set((r.days || []).map(Number).filter((d) => d >= 0 && d <= 6))].sort();
-    return days.length ? { kind: 'weekdays', days } : null;
-  }
-  if (r.kind === 'monthly') {
-    const day = Math.max(1, Math.min(28, Number(r.day) || 1));
-    return { kind: 'monthly', day };
-  }
-  return null;
-}
-
-/** Siguiente fecha estrictamente posterior a `from`. */
-export function nextDate(rule, from = today()) {
-  const r = normRecurrence(rule);
-  if (!r) return null;
-  if (r.kind === 'daily') return addDays(from, 1);
-  if (r.kind === 'interval') return addDays(from, r.n);
-  if (r.kind === 'weekdays') {
-    for (let i = 1; i <= 7; i += 1) {
-      const d = addDays(from, i);
-      if (r.days.includes(parseISO(d).getDay())) return d;
-    }
-    return addDays(from, 7);
-  }
-  if (r.kind === 'monthly') {
-    const d = parseISO(from);
-    const target = new Date(d.getFullYear(), d.getMonth(), r.day);
-    if (target <= d) target.setMonth(target.getMonth() + 1);
-    return iso(target);
-  }
-  return null;
-}
-
-/** La primera vez que toca, contando el propio día. Lo de cada día o cada tantos empieza cuando quieras: ya. */
-export function firstDate(rule, from = today()) {
-  const r = normRecurrence(rule);
-  if (!r) return null;
-  return r.kind === 'daily' || r.kind === 'interval' ? from : nextDate(r, addDays(from, -1));
-}
-
-export function recurrenceLabel(rule) {
-  const r = normRecurrence(rule);
-  if (!r) return '';
-  if (r.kind === 'daily') return 'CADA DÍA';
-  if (r.kind === 'interval') return r.n === 7 ? 'CADA SEMANA' : `CADA ${r.n} DÍAS`;
-  if (r.kind === 'weekdays') return r.days.map((d) => DIAS_CORTO[d]).join('·');
-  if (r.kind === 'monthly') return `DÍA ${r.day} DE CADA MES`;
-  return '';
 }
 
 /* -------------------------------- Proyectos -------------------------------- */
@@ -465,9 +406,11 @@ export async function capture(title) {
  * Si la linea trae fecha, contexto, proyecto o repeticion, ya esta decidida:
  * va directa a siguiente accion. Si es texto pelado, va al inbox a esperar
  * una decision. Capturar rapido no debe obligar a re-decidir lo ya decidido.
+ *
+ * `como` afina la lectura (parseCapture): lo que no era una fecha, el día de la columna donde se escribe…
  */
-export async function captureSmart(raw) {
-  const p = parseCapture(raw, { projects: selectableProjects(), contexts: allContexts() });
+export async function captureSmart(raw, como = {}) {
+  const p = parseCapture(raw, { projects: selectableProjects(), contexts: allContexts(), ...como });
   if (!p.title) return null;
 
   let projectId = p.projectId;
@@ -1791,12 +1734,12 @@ export async function unorderSteps(projectId) {
 }
 
 /** Un paso más, al final. Si el proyecto no está ordenado, es una tarea suya sin puesto. */
-export async function addStep(projectId, { title, minutes = null, dueDate = null, ordered = projectOrdered(projectId) }) {
+export async function addStep(projectId, { title, minutes = null, dueDate = null, deadline = null, reminder = null, recurrence = null, context = null, isCommitment = false, ordered = projectOrdered(projectId) }) {
   const limpio = String(title || '').trim();
   if (!limpio) return null;
   const ultimo = state.tasks.reduce((n, t) => (t.projectId === projectId && !t.completed ? Math.max(n, t.step || 0) : n), 0);
   const t = newTask(limpio, {
-    projectId, minutes, dueDate,
+    projectId, minutes, dueDate, deadline, reminder, recurrence, context, isCommitment,
     step: ordered ? ultimo + 1 : null,
     status: dueDate && dueDate > today() ? STATUS.SCHEDULED : STATUS.NEXT,
   });
@@ -2085,7 +2028,7 @@ export const pinnedNotes = () => noteList().filter((t) => t.pinned);
 
 /** Anotar es escribir una linea. Admite #proyecto y @contexto, nada mas. */
 export async function createNote(raw, { projectId = null, body = '' } = {}) {
-  const p = parseCapture(raw, { projects: selectableProjects(), contexts: allContexts() });
+  const p = parseCapture(raw, { projects: selectableProjects(), contexts: allContexts(), natural: false });
   if (!p.title) return null;
   let destino = projectId || p.projectId || null;
   if (!destino && p.projectName) {
