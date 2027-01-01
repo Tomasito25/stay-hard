@@ -1705,7 +1705,7 @@ export function openCapture() {
 }
 
 /** Dónde ha acabado lo capturado. */
-function savedLine(t) {
+export function savedLine(t) {
   const p = S.projectById(t.projectId);
   if (t.status === S.STATUS.INBOX) return `Guardada en la bandeja: ${t.title}.`;
   return `Guardada${p ? ` en ${p.name}` : ''}${t.dueDate ? ` para ${dayLong(t.dueDate)}` : ''}: ${t.title}.`;

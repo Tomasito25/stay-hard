@@ -2371,3 +2371,25 @@ textarea::placeholder {
     justify-content: flex-start;
   }
 }
+
+/* En los móviles más estrechos la barra cabe apretándose: nada se queda fuera. */
+@media (max-width: 400px) {
+  .barra {
+    gap: 6px;
+  }
+
+  .marca {
+    font-size: 19px;
+  }
+
+  .utiles a,
+  #buscar {
+    min-width: 40px;
+  }
+
+  .estado {
+    min-width: 0;
+    gap: 5px;
+    font-size: 12px;
+  }
+}

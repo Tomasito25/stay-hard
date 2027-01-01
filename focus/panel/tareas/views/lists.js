@@ -17,7 +17,7 @@ import { parseDate } from '../parse.js';
 import { openProjectForm } from './projects.js';
 import {
   pageHead, section, taskList, openEditor, openPostpone, askDelete, completeToggle,
-  askCommit, askOneThing, openDelegate, confirmSheet, openSheet, closeTop, sheet, tasksHead, lineForm,
+  askCommit, askOneThing, openDelegate, confirmSheet, openSheet, closeTop, sheet, tasksHead, lineForm, savedLine,
 } from '../components.js';
 
 const rerender = () => dispatchEvent(new CustomEvent('gsd:rerender'));
@@ -58,7 +58,7 @@ export function next(params = {}) {
       const t = await S.captureSmart(...linea);
       if (!t) return null;
       await S.makeNext(t.id, ctx && !t.context ? { context: ctx } : {});
-      return 'Añadida a siguientes acciones.';
+      return savedLine(t);
     },
   })), h('p', { class: 'intro', text: V.nextLine(items.length) }));
 

@@ -495,10 +495,9 @@ versión nueva, lo mismo otra vez: se actualiza sin perder nada.
 - **Relajar** cuesta lo mismo que siempre: se hace en el panel, con su desafío.
 - **Widgets:** «Tareas de hoy» (la lista) y «Lo siguiente» (solo la próxima). Se ponen
   dejando pulsado un hueco de la pantalla de inicio → Widgets → Stay Hard. Enseñan la
-  misma lista que Hoy. Las que
-  tienen aviso salen a su hora; las demás, seguidas desde ahora según lo que duran
-  («~18:45»). Con el ordenador apagado siguen lo que cambies en el móvil. Al tocarlos se
-  abre el panel.
+  misma lista que Hoy. Las que tienen aviso salen a su hora; las demás, seguidas desde
+  ahora según lo que duran («~18:45»). Con el ordenador apagado siguen lo que cambies en
+  el móvil. Al tocarlos se abre el panel.
 - **Lo que no puede:** impedir que la desinstales o le quites el permiso (el panel
   avisa si el móvil calla 12 horas o le falta un permiso), distinguir webs dentro
   de Chrome (se etiqueta Chrome entero) ni ver un vídeo en ventanita. Adelantar el
