@@ -5,8 +5,8 @@
  * lo que vence, lo que te avisa, a quién toca preguntar y lo que ya hiciste.
  *
  * Tres vistas:
- *   SEMANA   siete columnas; se arrastra una tarea de un día a otro y se
- *            reparte lo que aún no tiene día.
+ *   SEMANA   siete columnas; se arrastra una tarea de un día a otro, y
+ *            «Repartir la semana» (spread.js) coloca lo que aún no tiene día.
  *   MES      la cuadrícula de siempre, con los títulos y no solo puntos.
  *   AGENDA   las próximas tres semanas en lista, día a día.
  *
@@ -24,6 +24,8 @@ import { add, h, icon, iso, today, addDays, parseISO, monthName, fmtLong, weekSt
 import * as S from '../store.js';
 import * as viewkeys from '../viewkeys.js';
 import { understood } from '../assist.js';
+import { tooMuch, waitsForDay } from '../week.js';
+import { openSpread } from './spread.js';
 import {
   pageHead, section, openEditor, openPostpone, completeToggle, openDelegate,
   openCountdownForm, countdownCard, habitDayAction, openHabitForm, vaciar,
@@ -128,6 +130,7 @@ function barra(modo) {
     h('div', { class: 'cal-month', text: etiquetaPeriodo(modo) }),
     modo !== 'agenda' ? h('button', { class: 'mini mini-icono', type: 'button', 'aria-label': 'Periodo siguiente', title: 'Periodo siguiente', onclick: () => mover(modo, 1) }, icon('right')) : null,
     h('div', { class: 'board-tools-group', style: 'margin-left:auto' },
+      S.active().some(waitsForDay) ? h('button', { class: 'btn btn-sm btn-primary', type: 'button', text: 'REPARTIR LA SEMANA', title: 'Propone un día para cada tarea que no lo tiene', onclick: openSpread }) : null,
       chip('VER LO HECHO', estado.verHecho, () => { estado.verHecho = !estado.verHecho; rerender(); }),
       h('button', {
         class: 'btn btn-sm', type: 'button', text: 'HOY',
@@ -296,7 +299,7 @@ function semana(dias, agendas) {
     const a = agendas.get(fecha);
     const pasado = fecha < hoy;
     const carga = a.due.length;
-    const exceso = !pasado && carga > S.commitCap();
+    const exceso = tooMuch(fecha, a.due);
     const d = parseISO(fecha);
 
     const cabeza = h('button', {
@@ -348,7 +351,7 @@ function mes(agendas) {
     const fecha = iso(new Date(y, m, n));
     const a = agendas.get(fecha) || S.dayAgenda(fecha);
     const pasado = fecha < hoy;
-    const exceso = !pasado && a.due.length > S.commitCap();
+    const exceso = tooMuch(fecha, a.due);
     const tarde = pasado && a.due.length > 0;
 
     const lineas = [
@@ -395,7 +398,7 @@ function agenda(dias, agendas, vencidas) {
     const habitos = fecha === hoy ? S.habitsOn(fecha) : [];
     const diff = daysBetween(hoy, fecha);
     const titulo = diff === 0 ? `HOY · ${fmtLong(fecha).toUpperCase()}` : diff === 1 ? `MAÑANA · ${fmtLong(fecha).toUpperCase()}` : fmtLong(fecha).toUpperCase();
-    const exceso = a.due.length > S.commitCap();
+    const exceso = tooMuch(fecha, a.due);
     const bloque = h('section', { class: `cal-agenda-day${exceso ? ' over' : ''}` },
       h('div', { class: 'sec-head' },
         h('div', { class: 'sec-title', text: titulo }),
@@ -432,7 +435,7 @@ function bandejas(vencidas) {
       ? h('section', { class: 'cal-tray' },
         h('div', { class: 'sec-head' }, h('div', { class: 'sec-title', text: 'SIN DÍA' }), h('div', { class: 'sec-meta', text: String(sinDia.length) })),
         h('div', { class: 'cal-tray-list' }, sinDia.slice(0, 40).map((t) => ficha(t, 'tray'))),
-        h('div', { class: 'micro', style: 'margin-top:8px', text: sinDia.length > 40 ? `+${sinDia.length - 40} MÁS. REPARTE LA SEMANA: ARRASTRA UNA ACCIÓN A UN DÍA.` : 'REPARTE LA SEMANA: ARRASTRA UNA ACCIÓN A UN DÍA.' }))
+        h('div', { class: 'micro', style: 'margin-top:8px', text: sinDia.length > 40 ? `+${sinDia.length - 40} MÁS. ARRASTRA UNA A UN DÍA, O REPARTE LA SEMANA.` : 'ARRASTRA UNA A UN DÍA, O REPARTE LA SEMANA.' }))
       : null);
 }
 

@@ -71,6 +71,7 @@ const ATAJOS = [
       ['·', 'Pausar un proyecto: en su tarjeta o en su tablero'],
       ['·', 'Mover un proyecto de carpeta: botón CARPETA de su tarjeta'],
       ['·', 'Cambiar un día en el calendario: arrastrar la tarea'],
+      ['·', 'Repartir la semana: en CALENDARIO, un día para cada tarea que no lo tiene, antes lo que antes se entrega'],
       ['·', 'Qué enseñan las tarjetas: en Ajustes, TAREAS'],
       ['·', 'Clasificar una web o una app: en Hoy, «Sin clasificar», verlas una a una y P N D X'],
       ['·', 'Renombrar columnas o poner un tope: botón COLUMNAS'],

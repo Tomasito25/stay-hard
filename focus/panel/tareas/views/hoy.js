@@ -9,6 +9,8 @@ import * as focus from '../focus.js';
 import * as claude from '../claude.js';
 import { fit, blocks, minutesText, GUESS_MIN } from '../plan.js';
 import { plazo } from './projects.js';
+import { openSpread } from './spread.js';
+import { dueSoon, firstRoom } from '../week.js';
 import { askCommit, askOneThing, captureBar, completeToggle, habitStrip, openCountdownForm, openEditor, openPostpone, pickTask } from '../components.js';
 
 const FIN = 'stayhard-fin'; // la última sesión por la que ya se ha preguntado
@@ -164,6 +166,14 @@ function pregunta({ last, t }) {
 
 /* -------------------------------- Plan de hoy ------------------------------ */
 
+/** «Pasadas: 3 a mañana, 2 al lunes 4». */
+function porDias(dias) {
+  const cuenta = new Map();
+  for (const d of dias.toSorted()) cuenta.set(d, (cuenta.get(d) || 0) + 1);
+  const texto = [...cuenta].map(([d, n]) => `${n} ${`a ${dayLong(d)}`.replace('a el ', 'al ')}`).join(', ');
+  return `${dias.length === 1 ? 'Pasada' : 'Pasadas'}: ${texto}`;
+}
+
 function lista({ rows, over }) {
   const cap = S.state.hours.capacity || { avg_s: 0, days: 0, done_s: 0 };
   const uno = S.oneThing();
@@ -183,11 +193,15 @@ function lista({ rows, over }) {
   const vistas = entero ? rows : caben;
   const dondeCorta = corte >= 0 && h('li', { class: 'plan-hasta' },
     h('span', { text: over === 1 ? 'Una no cabe hoy' : `${over} no caben hoy` }),
-    h('button', { class: 'mini', type: 'button', text: over === 1 ? 'Pasarla a mañana' : 'Pasarlas a mañana', onclick: () => pasar() }));
+    h('button', { class: 'mini', type: 'button', text: over === 1 ? 'Pasarla a otro día' : 'Pasarlas a otro día', title: 'Cada una, al primer día con hueco antes de su entrega', onclick: () => pasar() }));
   const pasar = async () => {
     const fuera = rows.filter((x) => !x.fits).map((x) => x.id);
-    const deshacer = await S.undoable(fuera, async () => { for (const id of fuera) await S.postpone(id, 'tomorrow'); });
-    toast('Plan ajustado: lo de hoy ya cabe en tus horas.', deshacer, 9000);
+    const sitio = new Map(firstRoom(fuera));
+    const quedan = fuera.length - sitio.size;
+    const sinMover = quedan ? `${plural(quedan, 'se queda', 'se quedan')} en hoy: no ${quedan === 1 ? 'admite' : 'admiten'} otro día.` : '';
+    if (!sitio.size) { toast(sinMover); return; }
+    const deshacer = await S.toMany([...sitio.keys()], (id) => S.postpone(id, sitio.get(id)));
+    toast(`${porDias([...sitio.values()])}. ${sinMover}`.trim(), deshacer, 9000);
   };
 
   return h('section', { class: 'panel', 'aria-label': 'Plan de hoy' },
@@ -230,6 +244,12 @@ function claudePlan() {
 
 /* ------------------------------- Lo que viene ------------------------------ */
 
+/** Una entrega no mueve sus tareas: si se acerca y no tienen día, se dice aquí. */
+function repartir() {
+  const n = dueSoon().length;
+  return n ? h('p', { class: 'sin-dia' }, h('span', { text: n === 1 ? 'Una tarea de lo que entregas esta semana sigue sin día.' : `${n} tareas de lo que entregas esta semana siguen sin día.` }), h('button', { class: 'mini', type: 'button', text: 'Repartir la semana', onclick: openSpread })) : null;
+}
+
 function viene() {
   const cuentas = S.upcomingCountdowns(VIENEN);
   const conCuenta = new Set(cuentas.map((c) => c.task && c.task.id).filter(Boolean));
@@ -245,6 +265,7 @@ function viene() {
     h('strong', { class: fecha < today() ? 'habito-late' : '', text: plazo(fecha) }), h('span', { class: 'viene-que' }, que, h('span', { class: 'nota', text: ` · ${dayShort(fecha)}` })), h('span', { class: 'viene-dato', text: dato }))));
   return [
     h('div', { class: 'carta-cabeza' }, h('h2', { text: 'Lo que viene' }), h('a', { href: '#calendario', text: cosas.length > VIENEN ? `y ${cosas.length - VIENEN} más` : 'Calendario' })),
+    repartir(),
     cosas.length ? lista : h('p', { class: 'nota', text: 'Ninguna entrega ni fecha tope a la vista. Si un proyecto tiene fecha, pónsela en su ficha.' }),
   ];
 }

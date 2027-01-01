@@ -66,7 +66,11 @@ emergencia.
   no salen en Hoy están en Tiempo → Día).
 - Tareas, proyectos con pasos en orden y entrega, calendario, hábitos y revisión
   semanal, guardados en la misma base de datos, con copias diarias.
+- Las tareas se apuntan escribiendo normal («el viernes a las 17:00»): lo entendido se
+  ve antes de guardar y se quita con un toque. Se buscan y se cambian muchas a la vez.
 - Plan del día: lo que cabe sale de lo que rindes de media; lo que no cabe se dice.
+  Repartir la semana propone un día para cada tarea y no guarda nada hasta aceptarlo.
+- La víspera de cada fecha tope o entrega, un aviso.
 - Horas reales por tarea y proyecto, medidas por las sesiones: no se apuntan a mano.
 - Claude (Claude Code de este equipo, con el plan Pro): propone tareas, plan,
   sitio y pasos, y contesta. Nada cambia hasta aceptarlo; no toca reglas ni horarios.

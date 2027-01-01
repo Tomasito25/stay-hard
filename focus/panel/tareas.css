@@ -199,6 +199,18 @@
   .propuesta-cuando { flex: 0 0 130px; color: var(--texto-2); font-size: 15px; }
   .propuesta-dicho { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 0 0 auto; margin-left: auto; }
   .propuesta > .botones { margin-top: 14px; }
+  .sin-dia { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0 0 10px; padding: 10px 12px; border: 2px solid var(--warning); }
+  .reparto > .chip { margin-top: 12px; }
+  .reparto-dia { margin-top: 22px; }
+  .reparto-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; padding-bottom: 6px; border-bottom: 2px solid var(--base); }
+  .reparto-cabeza h3 { margin: 0; font-size: 19px; font-weight: 800; }
+  .reparto-cabeza h3::first-letter { text-transform: uppercase; }
+  .reparto-cabeza + .nota, .reparto-dia ul + .nota { margin-top: 8px; }
+  .reparto-fila { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--raya); }
+  .reparto-fila strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .reparto-fila .select { flex: none; width: 118px; min-height: 40px; }
+  .reparto-nombre { overflow-wrap: anywhere; }
+  .reparto .nota.tarde { color: var(--warning); font-weight: 700; }
   .propuesta-caja { margin: 18px 0 4px; padding: 18px 20px 20px; border: 2px solid var(--base); }
   .rotulo { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: 0; text-transform: none; }
   .rotulo + p { margin-top: 8px; color: var(--texto-2); }
@@ -720,6 +732,10 @@
     .losa .boton:not(.boton-fuerte) { flex: 1; }
     .plan-fila, .paso { gap: 10px; }
     .plan-fila .mini-hueco { display: none; }
+    .reparto-fila { flex-wrap: wrap; gap: 4px 12px; padding: 10px 0; }
+    .reparto-fila .plan-que { flex-basis: 100%; }
+    .reparto-fila strong { flex: 1; }
+    .reparto-fila .select { width: 150px; min-height: 44px; }
     .viene > li { gap: 10px; }
     .viene strong { flex-basis: 74px; }
     .viene-dato { white-space: nowrap; }
@@ -729,6 +745,7 @@
     .sheet-body { padding: 14px 18px 20px; }
     .sheet-foot { padding: 12px 18px; }
     .cal-head > .board-tools-group { flex: 0 0 100%; }
+    .cal-head .btn-primary { flex: 1 0 100%; }
     .cal-month { flex: 1; min-width: 0; font-size: 16px; }
     .cal-cell { min-height: 64px; padding: 4px; }
     .cal-cell .cal-chip { min-height: 8px; padding: 0; }
