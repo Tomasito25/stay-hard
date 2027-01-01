@@ -12,7 +12,7 @@ import { parseCapture } from '../parse.js';
 import { minutesText } from '../plan.js';
 import { projectStrip } from './notes.js';
 import { openProjectForm, openPauseSheet, openMoveToFolder, stepsBox } from './projects.js';
-import { completeToggle, openEditor, openDelegate, openCountdownForm, confirmSheet, lineForm } from '../components.js';
+import { completeToggle, openEditor, openDelegate, openCountdownForm, confirmSheet, lineForm, bulkButton } from '../components.js';
 
 const { INBOX, WAITING, SOMEDAY } = S.STATUS;
 const HECHOS_A_LA_VISTA = 3;
@@ -111,11 +111,11 @@ function pasos(p, w) {
   return h('section', { class: 'panel', 'aria-label': 'Los pasos' },
     h('div', { class: 'carta-cabeza' },
       h('h2', { text: orden || !abiertos.length ? 'Los pasos, en orden' : 'Lo que falta' }),
-      abiertos.length > 1 ? h('button', {
+      abiertos.length > 1 ? h('span', { class: 'plan-botones' }, bulkButton(), h('button', {
         class: 'enlace', type: 'button', text: orden ? 'Quitar el orden' : 'Ponerlas en orden',
         title: orden ? 'Todas a la vista otra vez, sin turno' : 'Se hacen de una en una: al terminar un paso aparece el siguiente',
         onclick: () => (orden ? S.unorderSteps(p.id) : S.orderSteps(p.id, ids)),
-      }) : null),
+      })) : null),
     ocultos || (todos && hechos.length > HECHOS_A_LA_VISTA) ? h('button', {
       class: 'enlace', type: 'button', 'aria-expanded': String(todos), text: todos ? 'Ver solo lo último hecho' : `y ${plural(ocultos, 'hecho', 'hechos')} antes`,
       onclick: () => { if (todos) conTodoLoHecho.delete(p.id); else conTodoLoHecho.add(p.id); rerender(); },
@@ -125,11 +125,11 @@ function pasos(p, w) {
       h('p', { text: 'Hecho. A por el siguiente.' }),
       p.status === 'done' ? null : h('button', { class: 'boton boton-fuerte', type: 'button', text: 'Dar el proyecto por terminado', onclick: () => S.updateProject(p.id, { status: 'done' }) })) : null,
     lineForm({
-      label: 'Añadir paso', placeholder: 'Escribir la conclusión 40min', key: `paso-${p.id}`, boton: 'Añadir',
-      guardar: async (valor) => {
-        const { title, minutes, dueDate } = parseCapture(valor, { projects: [], contexts: S.allContexts() });
+      label: 'Añadir paso', placeholder: 'Escribir la conclusión mañana, 40 min', key: `paso-${p.id}`, boton: 'Añadir',
+      guardar: async (valor, como) => {
+        const paso = parseCapture(valor, { projects: S.selectableProjects(), contexts: S.allContexts(), ...como });
         // En un proyecto recién creado los pasos van en orden desde el primero.
-        await S.addStep(p.id, { title: title || valor, minutes, dueDate, ordered: orden || !lista.length });
+        await S.addStep(p.id, { ...paso, title: paso.title || valor, ordered: orden || !lista.length });
       },
     }),
     stepsBox(p) || h('div', { class: 'botones' },

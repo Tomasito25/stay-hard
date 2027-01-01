@@ -1,11 +1,11 @@
 /* Piezas de interfaz compartidas: capas, filas, editor, friccion. */
 
-import { add, h, icon, holdToConfirm, toast, focusSoon, relDate, dayLong, fmtDate, fmtLong, today, tomorrow, addDays, daysBetween, iso, parseISO, edited, settle } from './util.js';
+import { add, h, icon, hasWords, holdToConfirm, toast, focusSoon, relDate, dayLong, dayShort, fmtDate, fmtLong, today, tomorrow, addDays, daysBetween, iso, parseISO, edited, settle } from './util.js';
 import * as db from './db.js';
 import * as S from './store.js';
 import * as V from './voice.js';
-import { parseCapture, describe, parseRecurrence, parseDate } from './parse.js';
-import { withAssist } from './assist.js';
+import { parseRecurrence, parseDate } from './parse.js';
+import { understood, withAssist } from './assist.js';
 import * as focus from './focus.js';
 import { minutesText } from './plan.js';
 
@@ -494,6 +494,10 @@ export function openEditor(id) {
     if (!edited(rep) || (rep.value.trim() && !r)) return; // sin cambios, o no se entiende: no se toca lo guardado
     settle(rep);
     guardar({ recurrence: r });
+    if (r && !due.value) { // sin un primer día no estaría en ninguno
+      due.value = S.firstDate(r);
+      due.dispatchEvent(new Event('change', { bubbles: true }));
+    }
   });
   rep.addEventListener('input', () => { pintarRep(); repGuarda.input(); });
   rep.addEventListener('blur', repGuarda.blur);
@@ -906,7 +910,7 @@ export function noteGrid(notas, { empty = 'Ninguna anotación.', showProject = t
 
 /** Anotación rápida. Admite #proyecto y @contexto: archivar no debe costar más que escribir. */
 export const noteBar = ({ projectId = null, key = 'nota-nueva' } = {}) => lineForm({
-  label: 'Anotación nueva', key, assist: !projectId, boton: 'Anotar',
+  label: 'Anotación nueva', key, assist: !projectId, natural: false, boton: 'Anotar',
   placeholder: projectId ? 'Lo que sepas de este proyecto y no sea trabajo' : 'El wifi del taller es… #puente',
   guardar: async (valor) => ((await S.createNote(valor, { projectId })) ? 'Anotada.' : null),
 });
@@ -1669,31 +1673,18 @@ export function openCapture() {
     autocomplete: 'off',
     spellcheck: 'false',
   });
-  const eco = h('div', { class: 'capture-echo' });
   const log = h('div', { class: 'capture-log' });
   let n = 0;
+  const entendido = understood(input);
   // Antes que cualquier otro manejador: con la lista abierta, Enter elige.
-  const conAyuda = withAssist(input, { echo: eco });
+  const conAyuda = withAssist(input, { echo: entendido.caja });
 
-  const refrescar = () => {
-    const p = parseCapture(input.value, {
-      projects: S.selectableProjects(),
-      contexts: S.allContexts(),
-    });
-    const linea = describe(p, { projects: S.selectableProjects(), recurrenceLabel: S.recurrenceLabel });
-    eco.textContent = linea;
-    eco.classList.toggle('on', !!linea);
-  };
-
-  input.addEventListener('input', refrescar);
   input.addEventListener('keydown', async (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const valor = input.value.trim();
     if (!valor) { closeTop(); return; }
-    input.value = '';
-    refrescar();
-    const t = await S.captureSmart(valor);
+    const t = await S.captureSmart(...vaciar(input, entendido));
     if (!t) return;
     n += 1;
     const ok = await db.saved();
@@ -1714,36 +1705,36 @@ export function openCapture() {
 }
 
 /** Dónde ha acabado lo capturado. */
-function savedLine(t) {
+export function savedLine(t) {
   const p = S.projectById(t.projectId);
   if (t.status === S.STATUS.INBOX) return `Guardada en la bandeja: ${t.title}.`;
   return `Guardada${p ? ` en ${p.name}` : ''}${t.dueDate ? ` para ${dayLong(t.dueDate)}` : ''}: ${t.title}.`;
 }
 
+/** Deja el campo listo para otra y devuelve lo que había: el texto y cómo leerlo. */
+export function vaciar(input, { opciones }) {
+  const escrito = [input.value.trim(), opciones()];
+  input.value = '';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  return escrito;
+}
+
 let lineas = 0;
 
 /**
- * Una línea y ya está guardada. `guardar(texto)` devuelve lo que hay que decir, o nada.
+ * Una línea y ya está guardada. `guardar(texto, como)` devuelve lo que hay que decir, o nada; `como` es lo que la
+ * persona ha dicho que no era eso, para captureSmart. Con `natural` en false solo se leen las marcas.
  * Lo escrito y el foco sobreviven a que la pantalla se redibuje (data-keep-focus).
  */
-export function lineForm({ label, placeholder, key, guardar, assist = true, boton = 'Guardar' }) {
+export function lineForm({ label, placeholder, key, guardar, assist = true, natural = true, boton = 'Guardar' }) {
   const id = `linea-${lineas += 1}`;
   const input = h('input', { id, class: 'input', type: 'text', placeholder, autocomplete: 'off', spellcheck: 'false', dataset: { keepFocus: key } });
-  const eco = h('div', { class: 'capture-echo' });
-  const campo = assist ? withAssist(input, { echo: eco }) : input;
-  const refrescar = () => {
-    if (!assist) return;
-    eco.textContent = describe(parseCapture(input.value, { projects: S.selectableProjects(), contexts: S.allContexts() }), { projects: S.selectableProjects(), recurrenceLabel: S.recurrenceLabel });
-    eco.classList.toggle('on', !!eco.textContent);
-  };
-  input.addEventListener('input', refrescar);
+  const entendido = assist ? understood(input, { natural }) : { opciones: () => ({ natural }) };
+  const campo = assist ? withAssist(input, { echo: entendido.caja }) : input;
   const enviar = async (e) => {
     e.preventDefault();
-    const valor = input.value.trim();
-    if (!valor) { input.focus(); return; }
-    input.value = '';
-    refrescar();
-    const dicho = await guardar(valor);
+    if (!input.value.trim()) { input.focus(); return; }
+    const dicho = await guardar(...vaciar(input, entendido));
     if (dicho) toast(dicho);
   };
   return h('form', { class: 'linea', onsubmit: enviar },
@@ -1753,15 +1744,21 @@ export function lineForm({ label, placeholder, key, guardar, assist = true, boto
 
 /** La captura de siempre: con detalles va a su sitio, y sin ellos, a la bandeja. */
 export const captureBar = () => lineForm({
-  label: 'Captura rápida', placeholder: 'Comprar madera #puente ^viernes 30min', key: 'captura',
-  guardar: async (valor) => { const t = await S.captureSmart(valor); return t && savedLine(t); },
+  label: 'Captura rápida', placeholder: 'Entregar el ensayo el viernes', key: 'captura',
+  guardar: async (...linea) => { const t = await S.captureSmart(...linea); return t && savedLine(t); },
 });
 
 /** La cabecera de todas las vistas de Tareas: cuánto hay, las vistas y dónde apuntar algo más. */
-export function tasksHead(linea = captureBar()) {
+export function tasksHead(linea = captureBar(), { varias = true } = {}) {
   const n = (cuantas, texto) => [h('strong', { text: String(cuantas) }), ` ${texto}`];
-  return pageHead('Tareas', [...n(S.todayList().length, 'para hoy'), ' · ', ...n(S.inbox().length, 'por ordenar'), ' · ', ...n(S.waitingList().length, 'en espera')], linea);
+  return pageHead('Tareas', [...n(S.todayList().length, 'para hoy'), ' · ', ...n(S.inbox().length, 'por ordenar'), ' · ', ...n(S.waitingList().length, 'en espera')], [linea, varias ? bulkButton() : null]);
 }
+
+/** Empieza a elegir varias a la vez (bulk.js). */
+export const bulkButton = () => h('button', {
+  class: 'enlace elegir-varias', type: 'button', title: 'Cambiar varias a la vez (V)', text: 'Elegir varias',
+  onclick: () => dispatchEvent(new CustomEvent('gsd:elegir')),
+});
 
 /* -------------------------------- Secciones ------------------------------ */
 
@@ -1820,24 +1817,48 @@ export function pageHead(title, sub = null, resto = null) {
 
 /* ------------------------------ Selector ---------------------------------- */
 
+const CON_BUSCADOR = 8; // a partir de aquí, buscar cuesta menos que mirar
+
+/** Una lista de la que se elige una cosa: filas {title, bits, go}. Si es larga, con buscador. */
+export function pickFrom({ title, rows, empty = 'No hay nada que elegir.' }) {
+  const lista = rows.map(({ title: nombre, bits = [], go }) => {
+    const el = h('button', { class: 'row', type: 'button', onclick: () => { closeTop(); go(); } },
+      h('div', { class: 'row-body' },
+        h('div', { class: 'row-title', text: nombre }),
+        bits.length ? h('div', { class: 'row-sub' }, bits.map((b) => h('span', { text: b }))) : null));
+    return { el, texto: [nombre, ...bits].join(' ') };
+  });
+  const nada = h('div', { class: 'empty', role: 'status', text: 'Nada con eso. Prueba con menos letras.' });
+  nada.hidden = true;
+  const busca = h('input', {
+    class: 'input pick-busca', type: 'search', placeholder: `Buscar entre ${rows.length}`, 'aria-label': 'Buscar en esta lista', autocomplete: 'off', spellcheck: 'false',
+    // En el móvil no: el teclado taparía la lista antes de verla.
+    'data-autofocus': !!globalThis.matchMedia && matchMedia('(pointer: fine)').matches,
+  });
+  busca.addEventListener('input', () => {
+    for (const { el, texto } of lista) el.hidden = !hasWords(texto, busca.value.trim());
+    nada.hidden = lista.some(({ el }) => !el.hidden);
+  });
+  busca.addEventListener('keydown', (e) => {
+    const primera = lista.find(({ el }) => !el.hidden);
+    if (!primera || (e.key !== 'Enter' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    if (e.key === 'Enter') primera.el.click(); else primera.el.focus();
+  });
+  return openSheet(sheet({
+    title,
+    body: rows.length ? [rows.length > CON_BUSCADOR ? busca : null, h('div', { class: 'rows' }, lista.map(({ el }) => el)), nada] : h('div', { class: 'empty', text: empty }),
+  }));
+}
+
 /** Elegir una tarea existente sin salir de la pantalla actual. */
 export function pickTask({ title, tasks, empty = 'No hay candidatas.', onPick }) {
-  const list = tasks.length
-    ? h('div', { class: 'rows' }, tasks.map((t) => {
-      const row = h('button', { class: 'row', type: 'button' },
-        h('div', { class: 'row-body' },
-          h('div', { class: 'row-title', text: t.title }),
-          (() => {
-            const bits = [];
-            if (t.projectId) { const p = S.projectById(t.projectId); if (p) bits.push(S.projectLabel(p)); }
-            if (t.context) bits.push(t.context);
-            if (t.status === S.STATUS.INBOX) bits.push('BANDEJA');
-            return bits.length ? h('div', { class: 'row-sub' }, bits.map((b) => h('span', { text: b }))) : null;
-          })()));
-      row.addEventListener('click', () => { closeTop(); onPick(t); });
-      return row;
-    }))
-    : h('div', { class: 'empty', text: empty });
-
-  return openSheet(sheet({ title, body: list }));
+  const bits = (t) => [
+    t.projectId && S.projectLabel(S.projectById(t.projectId)),
+    t.context,
+    t.minutes && minutesText(t.minutes),
+    t.deadline && `tope ${dayShort(t.deadline)}`,
+    t.status === S.STATUS.INBOX && 'BANDEJA',
+  ].filter(Boolean);
+  return pickFrom({ title, empty, rows: tasks.map((t) => ({ title: t.title, bits: bits(t), go: () => onPick(t) })) });
 }

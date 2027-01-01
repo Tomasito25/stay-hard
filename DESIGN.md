@@ -258,6 +258,11 @@ la duración en 700 a la derecha. Las fichas se abren encima, con la raya de arr
 tiza; la roja queda para los desafíos. Los iconos son trazos de un solo grosor
 (símbolos de index.html), nunca emojis ni glifos.
 
+Lo que se entiende al escribir sale debajo del campo como botones con su aspa: tocar
+uno lo quita. Al elegir varias, una barra pegada abajo dice cuántas van y qué se les
+puede hacer. Un día está lleno cuando sus horas pasan de las que rindes, no por
+cuántas tareas tiene: entonces su cuenta va en ámbar.
+
 ### Claude
 Lo que propone sale en una caja con borde, fila a fila, con «Sí» y «No», y un botón
 rojo para aceptarlo todo. Mientras piensa: un punto rojo que late, cuánto suele

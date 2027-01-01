@@ -37,3 +37,30 @@ export function minutesText(min) {
   if (!h) return `${n} min`;
   return n % 60 ? `${h} h ${n % 60} min` : `${h} h`;
 }
+
+/**
+ * Un día para cada cosa: el primero donde cabe. `days`: [{ date, size, room }]; `items`, por orden de prisa:
+ * { id, minutes, last, after, from }, con `last` el último día que vale, `after` la que va antes y `from` el primero.
+ * Devuelve id → día, o null si no hay sitio. Lo que se entrega nunca queda fuera ni pasa de su día: si no cabe antes,
+ * va al más libre de los que le quedan.
+ */
+export function spread(items, days) {
+  const room = new Map(days.map((d) => [d.date, d.room]));
+  const por = new Map(items.map((x) => [x.id, x]));
+  const sitio = new Map();
+  const entero = Math.max(...days.map((d) => d.size));
+  const colocar = (x) => {
+    if (sitio.has(x.id)) return sitio.get(x.id);
+    const antes = por.has(x.after) ? colocar(por.get(x.after)) : '';
+    const valen = antes === null ? [] : days.filter((d) => d.date >= antes && d.date >= (x.from || '') && (!x.last || d.date <= x.last));
+    // Lo que no cabe en ningún día entero va a uno que esté vacío.
+    const cabe = (d) => x.minutes <= room.get(d.date) || (x.minutes > entero && room.get(d.date) === entero);
+    const libre = () => valen.reduce((a, b) => (room.get(b.date) > room.get(a.date) ? b : a));
+    const dia = valen.find(cabe) || (valen.length && x.last && x.last <= days.at(-1).date ? libre() : null);
+    if (dia) room.set(dia.date, room.get(dia.date) - x.minutes);
+    sitio.set(x.id, dia ? dia.date : null);
+    return sitio.get(x.id);
+  };
+  items.forEach(colocar);
+  return sitio;
+}

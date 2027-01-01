@@ -17,7 +17,7 @@ import { parseDate } from '../parse.js';
 import { openProjectForm } from './projects.js';
 import {
   pageHead, section, taskList, openEditor, openPostpone, askDelete, completeToggle,
-  askCommit, askOneThing, openDelegate, confirmSheet, openSheet, closeTop, sheet, tasksHead, lineForm,
+  askCommit, askOneThing, openDelegate, confirmSheet, openSheet, closeTop, sheet, tasksHead, lineForm, savedLine,
 } from '../components.js';
 
 const rerender = () => dispatchEvent(new CustomEvent('gsd:rerender'));
@@ -53,12 +53,12 @@ export function next(params = {}) {
 
   // Lo que se apunta aquí ya es siguiente acción: no pasa por la bandeja.
   add(wrap, tasksHead(lineForm({
-    label: ctx ? `Nueva acción en ${ctx}` : 'Nueva siguiente acción', placeholder: 'Pedir presupuesto #puente 15min', key: 'next-nueva',
-    guardar: async (valor) => {
-      const t = await S.captureSmart(valor);
+    label: ctx ? `Nueva acción en ${ctx}` : 'Nueva siguiente acción', placeholder: 'Pedir presupuesto el martes, 15 min', key: 'next-nueva',
+    guardar: async (...linea) => {
+      const t = await S.captureSmart(...linea);
       if (!t) return null;
       await S.makeNext(t.id, ctx && !t.context ? { context: ctx } : {});
-      return 'Añadida a siguientes acciones.';
+      return savedLine(t);
     },
   })), h('p', { class: 'intro', text: V.nextLine(items.length) }));
 
@@ -288,8 +288,9 @@ export function someday() {
   }
 
   add(wrap, tasksHead(lineForm({
-    label: 'Aparcar una idea', placeholder: 'Aprender a soldar', key: 'someday-nueva', boton: 'Aparcar',
-    guardar: async (valor) => { const t = await S.captureSmart(valor); if (t) await S.makeSomeday(t.id); return t && 'Aparcada.'; },
+    // Sin leer días: lo aparcado no tiene, y se perderían.
+    label: 'Aparcar una idea', placeholder: 'Aprender a soldar', key: 'someday-nueva', boton: 'Aparcar', natural: false,
+    guardar: async (...linea) => { const t = await S.captureSmart(...linea); if (t) await S.makeSomeday(t.id); return t && 'Aparcada.'; },
   })), h('p', { class: 'intro', text: V.somedayLine(todas.length) }));
 
   add(wrap, h('div', { class: 'list-summary' },

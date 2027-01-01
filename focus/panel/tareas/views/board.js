@@ -5,7 +5,7 @@
  * toca no salen: esperan su turno dentro de su proyecto.
  */
 
-import { add, h, icon, dayShort, plural, today } from '../util.js';
+import { add, h, icon, dayShort, hasWords, plural, today } from '../util.js';
 import * as S from '../store.js';
 import * as V from '../voice.js';
 import * as focus from '../focus.js';
@@ -25,7 +25,6 @@ const enteros = new Set();
 let enMovil = NEXT;
 
 const rerender = () => dispatchEvent(new CustomEvent('gsd:rerender'));
-const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const columnaDe = (t) => (t.completed ? DONE : t.status === SCHEDULED ? NEXT : t.status);
 
 /* --------------------------------- Tarjeta -------------------------------- */
@@ -192,7 +191,7 @@ function column(col, tareas, { cols, modo, plan, filtrando }) {
   for (const [i, g] of agrupar(col, tareas, modo, plan).entries()) {
     if (!g.tareas.length && (i > 0 || filtrando)) continue;
     const clave = `${col.key}:${g.texto}`;
-    const visibles = enteros.has(clave) ? g.tareas : g.tareas.slice(0, g.tope);
+    const visibles = enteros.has(clave) || filtrando ? g.tareas : g.tareas.slice(0, g.tope);
     const faltan = g.tareas.length - visibles.length;
     add(el,
       h('p', { class: 'col-texto', text: g.texto }),
@@ -229,12 +228,12 @@ export function render({ context = null } = {}) {
   const deHoy = new Set(plan.map((x) => x.id));
   const cols = S.visibleColumns();
 
-  const q = norm(filtro.q.trim());
+  const q = filtro.q.trim();
   const filtrando = !!(q || filtro.hoy || filtro.tope || context);
   const pasa = (t) => {
     if ((filtro.hoy && !deHoy.has(t.id)) || (filtro.tope && !t.deadline)) return false;
     const p = q && S.projectById(t.projectId);
-    return !q || norm(`${t.title} ${t.notes} ${t.context || ''} ${p ? S.projectLabel(p) : ''} ${t.waitingFor || ''}`).includes(q);
+    return !q || hasWords(`${t.title} ${t.notes} ${t.context || ''} ${S.projectLabel(p)} ${t.waitingFor || ''}`, q);
   };
   const datos = S.board({ context });
 

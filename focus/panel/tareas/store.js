@@ -8,7 +8,10 @@
 import * as db from './db.js';
 import { parseCapture } from './parse.js';
 import { GUESS_MIN } from './plan.js';
+import { firstDate, nextDate, normRecurrence } from './recur.js';
 import { uid, now, today, iso, addDays, weekStart, daysBetween, parseISO } from './util.js';
+
+export { firstDate, nextDate, recurrenceLabel } from './recur.js';
 
 export const STATUS = {
   INBOX: 'inbox',
@@ -49,7 +52,14 @@ export const state = {
 
 const listeners = new Set();
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
-function emit() { for (const fn of listeners) fn(); }
+let juntando = 0;
+function emit() { if (!juntando) for (const fn of listeners) fn(); }
+
+/** Varios cambios en un solo gesto: viajan en la misma petición y la pantalla se dibuja una vez, al acabar. */
+export async function together(fn) {
+  juntando += 1;
+  try { return await fn(); } finally { juntando -= 1; emit(); }
+}
 
 const touched = emit;
 
@@ -112,61 +122,6 @@ function normTask(raw) {
   if (out.deadline && !/^\d{4}-\d{2}-\d{2}$/.test(out.deadline)) out.deadline = null;
   if (out.reminder && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(out.reminder)) out.reminder = null;
   return out;
-}
-
-/* ------------------------------- Recurrencia ------------------------------ */
-
-const DIAS_CORTO = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
-
-/** Una regla o nada. Nada de recurrencias a medias en el almacen. */
-export function normRecurrence(r) {
-  if (!r || typeof r !== 'object') return null;
-  if (r.kind === 'daily') return { kind: 'daily' };
-  if (r.kind === 'interval') {
-    const n = Math.max(1, Math.min(365, Number(r.n) || 1));
-    return { kind: 'interval', n };
-  }
-  if (r.kind === 'weekdays') {
-    const days = [...new Set((r.days || []).map(Number).filter((d) => d >= 0 && d <= 6))].sort();
-    return days.length ? { kind: 'weekdays', days } : null;
-  }
-  if (r.kind === 'monthly') {
-    const day = Math.max(1, Math.min(28, Number(r.day) || 1));
-    return { kind: 'monthly', day };
-  }
-  return null;
-}
-
-/** Siguiente fecha estrictamente posterior a `from`. */
-export function nextDate(rule, from = today()) {
-  const r = normRecurrence(rule);
-  if (!r) return null;
-  if (r.kind === 'daily') return addDays(from, 1);
-  if (r.kind === 'interval') return addDays(from, r.n);
-  if (r.kind === 'weekdays') {
-    for (let i = 1; i <= 7; i += 1) {
-      const d = addDays(from, i);
-      if (r.days.includes(parseISO(d).getDay())) return d;
-    }
-    return addDays(from, 7);
-  }
-  if (r.kind === 'monthly') {
-    const d = parseISO(from);
-    const target = new Date(d.getFullYear(), d.getMonth(), r.day);
-    if (target <= d) target.setMonth(target.getMonth() + 1);
-    return iso(target);
-  }
-  return null;
-}
-
-export function recurrenceLabel(rule) {
-  const r = normRecurrence(rule);
-  if (!r) return '';
-  if (r.kind === 'daily') return 'CADA DÍA';
-  if (r.kind === 'interval') return r.n === 7 ? 'CADA SEMANA' : `CADA ${r.n} DÍAS`;
-  if (r.kind === 'weekdays') return r.days.map((d) => DIAS_CORTO[d]).join('·');
-  if (r.kind === 'monthly') return `DÍA ${r.day} DE CADA MES`;
-  return '';
 }
 
 /* -------------------------------- Proyectos -------------------------------- */
@@ -451,9 +406,11 @@ export async function capture(title) {
  * Si la linea trae fecha, contexto, proyecto o repeticion, ya esta decidida:
  * va directa a siguiente accion. Si es texto pelado, va al inbox a esperar
  * una decision. Capturar rapido no debe obligar a re-decidir lo ya decidido.
+ *
+ * `como` afina la lectura (parseCapture): lo que no era una fecha, el día de la columna donde se escribe…
  */
-export async function captureSmart(raw) {
-  const p = parseCapture(raw, { projects: selectableProjects(), contexts: allContexts() });
+export async function captureSmart(raw, como = {}) {
+  const p = parseCapture(raw, { projects: selectableProjects(), contexts: allContexts(), ...como });
   if (!p.title) return null;
 
   let projectId = p.projectId;
@@ -468,10 +425,12 @@ export async function captureSmart(raw) {
 
 /** Una tarea con sus campos ya puestos. Sin nada que la sitúe va a la bandeja: falta decidir qué es. */
 export async function addTask({ title, projectId = null, context = null, dueDate = null, deadline = null, reminder = null, recurrence = null, isCommitment = false, minutes = null, person = null }) {
-  const decidida = !!(dueDate || deadline || reminder || context || projectId || recurrence || isCommitment);
+  // Lo que se repite necesita un primer día: sin él no estaría en ninguno hasta hacerla una vez.
+  const dia = dueDate || firstDate(recurrence, reminder ? reminder.slice(0, 10) : today());
+  const decidida = !!(dia || deadline || reminder || context || projectId || recurrence || isCommitment);
   const t = newTask(title, {
-    status: decidida ? (dueDate && dueDate > today() ? STATUS.SCHEDULED : STATUS.NEXT) : STATUS.INBOX,
-    projectId, context, dueDate, deadline, reminder, recurrence, isCommitment, minutes,
+    status: decidida ? (dia && dia > today() ? STATUS.SCHEDULED : STATUS.NEXT) : STATUS.INBOX,
+    projectId, context, dueDate: dia, deadline, reminder, recurrence, isCommitment, minutes,
   });
   state.tasks.push(t);
   await persistTask(t);
@@ -801,6 +760,15 @@ export async function postpone(id, when) {
     postponeCount: count,
   });
   return t;
+}
+
+/** El día de una tarea, sin abrir su ficha. Si ya tenía, queda registrado como al posponerla. Sin fecha, se le quita. */
+export async function setDay(id, date) {
+  const t = byId(id);
+  if (!t) return null;
+  if (t.status === STATUS.WAITING) return updateTask(id, { dueDate: date });
+  if (!date) return updateTask(id, { dueDate: null, isCommitment: false, isOneThing: false, status: t.status === STATUS.SCHEDULED ? STATUS.NEXT : undefined });
+  return t.dueDate ? postpone(id, date) : schedule(id, date);
 }
 
 /* -------------------------------- Proyectos ------------------------------ */
@@ -1543,21 +1511,37 @@ export const oneThing = () => state.tasks.find((t) => t.isOneThing && !t.complet
 /** Vence hoy o antes: lo programado llega y se convierte en trabajo de hoy. */
 export const isDue = (t) => !!t.dueDate && t.dueDate <= today();
 
-/** Un compromiso con fecha futura es de ese día, no de hoy. */
-const commitmentForToday = (t) => t.isCommitment && (!t.dueDate || t.dueDate <= today());
+/**
+ * De qué día es una tarea: del que le pusiste. Sin él, lo comprometido y lo que se repite a diario es de hoy
+ * hasta que se haga, y lo demás, del día de su fecha tope, de su aviso o en que toca repetirla, lo que antes
+ * llegue. Una fecha tope pasada sigue siendo cosa de hoy; un aviso pasado, no.
+ *
+ * Los widgets del móvil usan la misma regla: `pending` en focus/agenda.py y en sin-ordenador.js. Las tres se
+ * prueban con tests/panel/hoy.json: si cambias una, cambia las otras.
+ */
+export function dayOf(t) {
+  if (t.dueDate) return t.dueDate;
+  const rep = t.recurrence;
+  if (t.isCommitment || (rep && (rep.kind === 'daily' || rep.kind === 'interval'))) return today();
+  const aviso = t.reminder && t.reminder.slice(0, 10) >= today() ? t.reminder.slice(0, 10) : null;
+  return [t.deadline, aviso, firstDate(rep)].filter(Boolean).sort()[0] || null;
+}
+
+const DE_HOY = new Set([STATUS.INBOX, STATUS.NEXT, STATUS.SCHEDULED]);
+
+/** No admite otro día: se te ha pasado el que le pusiste o llega su fecha tope. */
+export const isPressing = (t) => isOverdue(t) || (!!t.deadline && !t.completed && t.deadline <= today());
 
 export function todayList() {
+  const hoy = today();
   const despues = stepsAhead();
+  const de = (t) => { const d = dayOf(t); return !!d && d <= hoy; };
   return active()
-    .filter((t) => !despues.has(t.id))
-    .filter((t) =>
-      (t.status === STATUS.NEXT || t.status === STATUS.SCHEDULED) &&
-      (commitmentForToday(t) || isDue(t)))
+    .filter((t) => DE_HOY.has(t.status) && !despues.has(t.id) && de(t))
     .sort((a, b) => {
       if (a.isOneThing !== b.isOneThing) return a.isOneThing ? -1 : 1;
-      const ao = isOverdue(a) ? 0 : 1;
-      const bo = isOverdue(b) ? 0 : 1;
-      if (ao !== bo) return ao - bo;
+      const prisa = isPressing(b) - isPressing(a);
+      if (prisa) return prisa;
       if (a.isCommitment !== b.isCommitment) return a.isCommitment ? -1 : 1;
       return a.createdAt.localeCompare(b.createdAt);
     });
@@ -1750,12 +1734,12 @@ export async function unorderSteps(projectId) {
 }
 
 /** Un paso más, al final. Si el proyecto no está ordenado, es una tarea suya sin puesto. */
-export async function addStep(projectId, { title, minutes = null, dueDate = null, ordered = projectOrdered(projectId) }) {
+export async function addStep(projectId, { title, minutes = null, dueDate = null, deadline = null, reminder = null, recurrence = null, context = null, isCommitment = false, ordered = projectOrdered(projectId) }) {
   const limpio = String(title || '').trim();
   if (!limpio) return null;
   const ultimo = state.tasks.reduce((n, t) => (t.projectId === projectId && !t.completed ? Math.max(n, t.step || 0) : n), 0);
   const t = newTask(limpio, {
-    projectId, minutes, dueDate,
+    projectId, minutes, dueDate, deadline, reminder, recurrence, context, isCommitment,
     step: ordered ? ultimo + 1 : null,
     status: dueDate && dueDate > today() ? STATUS.SCHEDULED : STATUS.NEXT,
   });
@@ -1831,6 +1815,22 @@ export async function undoable(ids, fn) {
     if (!igual(antes.plan, luego.plan) && igual(state.plan, luego.plan)) await savePlan(antes.plan && antes.plan.day === today() ? antes.plan.items : []);
     else touched();
   };
+}
+
+/**
+ * Lo mismo a varias tareas, en un solo gesto. Devuelve cómo deshacerlo: vuelve también lo borrado, y lo que
+ * haya nacido al hacerlo (la siguiente de una que se repite) desaparece si no la has hecho ya.
+ */
+export async function toMany(ids, fn) {
+  const habia = new Map(state.tasks.map((t) => [t.id, t]));
+  const deshacer = await together(() => undoable(ids, async () => { for (const id of ids) if (byId(id)) await fn(id); }));
+  const fuera = [...habia.values()].filter((t) => !byId(t.id));
+  const nuevas = state.tasks.filter((t) => !habia.has(t.id)).map((t) => t.id);
+  return () => together(async () => {
+    for (const t of fuera) if (!byId(t.id)) { state.tasks.push(t); await persistTask(t); }
+    for (const id of nuevas) if (byId(id) && !byId(id).completed) await remove(id);
+    await deshacer();
+  });
 }
 
 /** Pone una tarea la primera de hoy, sin tocar nada más de ella. */
@@ -2028,7 +2028,7 @@ export const pinnedNotes = () => noteList().filter((t) => t.pinned);
 
 /** Anotar es escribir una linea. Admite #proyecto y @contexto, nada mas. */
 export async function createNote(raw, { projectId = null, body = '' } = {}) {
-  const p = parseCapture(raw, { projects: selectableProjects(), contexts: allContexts() });
+  const p = parseCapture(raw, { projects: selectableProjects(), contexts: allContexts(), natural: false });
   if (!p.title) return null;
   let destino = projectId || p.projectId || null;
   if (!destino && p.projectName) {

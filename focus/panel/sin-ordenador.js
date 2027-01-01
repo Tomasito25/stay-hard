@@ -69,6 +69,13 @@
     const count = (value) => (Number.isInteger(value) && value > 0 ? value : 0);
     const today = dayOf(new Date(now * 1000));
     const last = shift(today, 6);
+    const first = (rule) => { // `firstDate` de store.js, para lo que se repite ciertos días
+      const days = [0, 1, 2, 3, 4, 5, 6].map((n) => shift(today, n));
+      if (rule && rule.kind === "weekdays" && Array.isArray(rule.days)) return days.find((d) => rule.days.includes(new Date(`${d}T12:00:00`).getDay())) || null;
+      if (!rule || rule.kind !== "monthly") return null;
+      const day = two(Math.max(1, Math.min(28, count(rule.day))));
+      return `${(today.slice(8) <= day ? today : shift(`${today.slice(0, 8)}28`, 4)).slice(0, 8)}${day}`;
+    };
     const projects = new Map(data.projects.map((p) => [p.id, p]));
     const paused = (p) => p && p.status === "paused" && (only(DAY, p.pausedUntil) || "9999") > today;
     const tasks = data.tasks.filter((t) => !t.completed && t.status !== "done");
@@ -87,17 +94,21 @@
       const due = only(DAY, t.dueDate);
       const at = only(MOMENT, t.reminder);
       if (t.projectId && count(t.step) > (turn.get(t.projectId) || 0) && !one && !(promised && due)) continue;
-      const loose = !due && !promised;
-      const given = loose ? [only(DAY, t.deadline), at && at.slice(0, 10)].filter((d) => d && d >= today).sort() : [];
-      const day = due || given[0] || null;
-      if ((loose && !day) || (day || today) > last) continue;
+      const limit = only(DAY, t.deadline);
+      const rule = t.recurrence;
+      const always = !due && (promised || (!!rule && ["daily", "interval"].includes(rule.kind)));
+      const given = [limit, at && at.slice(0, 10) >= today ? at.slice(0, 10) : null, first(rule)].filter(Boolean).sort();
+      const day = due || (always ? null : given[0] || null);
+      if ((!always && !day) || (day || today) > last) continue;
+      const when = day && day > today ? day : today;
+      const pressing = (due && due < today) || (limit && limit <= when);
       const total = count(t.minutes) || 30;
       const left = total - Math.floor((spent[t.id] || 0) / 60 + 0.5);
       const place = one ? -1 : order.includes(t.id) ? order.indexOf(t.id) : order.length;
-      const key = [day && day > today ? day : today, place, one ? 0 : 1, day && day < today ? 0 : 1, promised ? 0 : 1, String(t.createdAt || "")];
+      const key = [when, place, one ? 0 : 1, pressing ? 0 : 1, promised ? 0 : 1, String(t.createdAt || "")];
       rows.push([key, {
         id: t.id, title: String(t.title || "").slice(0, 200), project: String((projects.get(t.projectId) || {}).name || "").slice(0, 80),
-        day, only: loose, at, minutes: left >= 5 ? left : Math.min(total, 15), guessed: !count(t.minutes),
+        day, only: !due && !always && day !== limit, at, minutes: left >= 5 ? left : Math.min(total, 15), guessed: !count(t.minutes),
       }]);
     }
     const before = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; };

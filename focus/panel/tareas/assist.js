@@ -1,6 +1,7 @@
 /*
- * Ayuda de sintaxis mientras se escribe.
+ * Ayuda mientras se escribe: lo que se va entendiendo y las marcas.
  *
+ * Lo entendido sale debajo del campo antes de guardar, y cada cosa se quita con un toque (`understood`).
  * La sintaxis de captura solo sirve si no hay que recordarla. Así que:
  *
  *   - la leyenda está siempre debajo del campo, también mientras escribes;
@@ -11,9 +12,9 @@
  * Pulsar una marca de la leyenda la escribe en el cursor.
  */
 
-import { add, h, today, parseISO } from './util.js';
+import { add, h, icon, today, parseISO, plain as limpio } from './util.js';
 import * as S from './store.js';
-import { parseDate, parseRecurrence, parseReminder, resolveReminder } from './parse.js';
+import { describe, parseCapture, parseDate, parseRecurrence, parseReminder, resolveReminder, without } from './parse.js';
 
 const MARCAS = [
   { m: '@', label: 'contexto' },
@@ -25,11 +26,6 @@ const MARCAS = [
   { m: '30min', label: 'dura' },
   { m: '!!', label: 'no negociar' },
 ];
-
-const limpio = (s) => String(s || '')
-  .toLowerCase()
-  .normalize('NFD')
-  .replace(/[̀-ͯ]/g, '');
 
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 
@@ -159,6 +155,39 @@ function tokenAt(input) {
   if (!'@#!^*%'.includes(marca)) return null;
   if (palabra.startsWith('!!')) return null;
   return { start, caret, marca, q: palabra.slice(1) };
+}
+
+/* ------------------------------- Lo entendido ------------------------------ */
+
+const quitadas = new Map(); // campo → frases que no eran lo entendido; sobreviven a que la pantalla se redibuje
+
+/**
+ * Lo que se entiende de un campo, para ponerlo debajo: cada cosa es un botón que la quita. Una frase quitada se queda
+ * en el título; una marca se borra. `leer()` da lo entendido y `opciones()`, lo que hay que pasar al guardar.
+ */
+export function understood(input, { natural = true, day = null, onchange = () => {} } = {}) {
+  const key = input.dataset.keepFocus || input;
+  const ignore = quitadas.get(key) || new Set();
+  const caja = h('div', { class: 'capture-echo', role: 'group', 'aria-label': 'Lo que he entendido' });
+  const opciones = () => ({ natural, day, ignore: new Set(ignore) });
+  const leer = (mas = {}) => parseCapture(input.value, { projects: S.selectableProjects(), contexts: S.allContexts(), ...opciones(), ...mas });
+  const pintar = () => {
+    if (!input.value.trim()) { ignore.clear(); quitadas.delete(key); }
+    const p = leer();
+    caja.replaceChildren(...describe(p, { projects: S.selectableProjects(), day }).map(({ label, found }) => h('button', {
+      class: 'entendido', type: 'button', title: 'No es eso: quitarlo', 'aria-label': `${label}. Quitarlo`,
+      onmousedown: (e) => e.preventDefault(), // el foco (y el teclado del móvil) se queda donde estaba
+      onclick: () => {
+        if (found.phrase) { ignore.add(found.phrase); if (typeof key === 'string') quitadas.set(key, ignore); } else input.value = without(p, found);
+        input.focus();
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+    }, label, icon('cross'))));
+    onchange(p);
+  };
+  input.addEventListener('input', pintar);
+  if (input.value) pintar();
+  return { caja, leer, opciones };
 }
 
 /* ---------------------------------- API ----------------------------------- */

@@ -43,6 +43,7 @@ const ATAJOS = [
       ['Espacio', 'Completar la tarea marcada (se puede deshacer)'],
       ['Enter', 'Abrir la ficha de la tarea'],
       ['M', 'Mover de columna la tarjeta con el foco'],
+      ['V', 'Elegir varias y cambiarlas a la vez: proyecto, día, duración, hechas… Con Mayús, todo un tramo'],
     ],
   },
   {
@@ -70,6 +71,7 @@ const ATAJOS = [
       ['·', 'Pausar un proyecto: en su tarjeta o en su tablero'],
       ['·', 'Mover un proyecto de carpeta: botón CARPETA de su tarjeta'],
       ['·', 'Cambiar un día en el calendario: arrastrar la tarea'],
+      ['·', 'Repartir la semana: en CALENDARIO, un día para cada tarea que no lo tiene, antes lo que antes se entrega'],
       ['·', 'Qué enseñan las tarjetas: en Ajustes, TAREAS'],
       ['·', 'Clasificar una web o una app: en Hoy, «Sin clasificar», verlas una a una y P N D X'],
       ['·', 'Renombrar columnas o poner un tope: botón COLUMNAS'],
@@ -78,7 +80,7 @@ const ATAJOS = [
   {
     grupo: 'LA PANTALLA',
     items: [
-      ['/', 'Buscar en todo'],
+      ['/', 'Buscar en todo. Lo encontrado también se puede cambiar a la vez'],
       ['Ctrl K', 'Buscar en todo'],
       ['Flechas', 'Calendario: semana o mes anterior y siguiente'],
       ['?', 'Esta ayuda'],
@@ -87,6 +89,14 @@ const ATAJOS = [
 ];
 
 /** La sintaxis de captura, junto a los atajos: se aprende una vez. */
+const HABLANDO = [
+  ['el viernes', 'para cuándo: hoy · pasado mañana · el lunes que viene · el 12 de enero · en 3 días'],
+  ['a las 17:30', 'aviso a esa hora: a las 5 y media · a las 9 de la noche · de 16:00 a 18:00'],
+  ['antes del 20', 'fecha tope: antes del viernes · hasta el 15 · tope el 3 de febrero'],
+  ['2 horas', 'cuánto dura: media hora · 45 minutos · hora y media'],
+  ['los martes', 'se repite: cada día · cada 3 días · de lunes a viernes · el 1 de cada mes'],
+];
+
 const SINTAXIS = [
   ['@casa', 'contexto: dónde o con qué puedes hacerlo'],
   ['#P04', 'proyecto, por código o por nombre (#mudanza); lo crea si no existe'],
@@ -99,6 +109,7 @@ const SINTAXIS = [
 ];
 
 const EJEMPLOS = [
+  'Dentista el 12 de enero a las 17:30',
   'Comprar cajas @calle !mañana 30min',
   'Enviar el borrador #P04 ^20/09 %mañana-9',
   'Sacar la basura *lun,mie,vie',
@@ -135,19 +146,21 @@ export function openHelp() {
         })));
     }
 
+    const hablando = HABLANDO.filter(([k, d]) => encaja(k, d));
     const marcas = SINTAXIS.filter(([k, d]) => encaja(k, d));
+    const tabla = (titulo, filas) => (filas.length ? [h('div', { class: 'help-group-title', text: titulo }),
+      h('div', { class: 'help-syntax-grid' }, filas.map(([k, d]) => h('div', { class: 'help-row' }, h('kbd', { text: k }), h('span', { text: d }))))] : null);
     sintaxis.textContent = '';
-    if (marcas.length) {
-      hay += marcas.length;
+    if (hablando.length + marcas.length) {
+      hay += hablando.length + marcas.length;
       add(sintaxis,
-        h('div', { class: 'help-group-title', text: 'ESCRIBIR AL CAPTURAR' }),
-        h('div', { class: 'help-syntax-grid' }, marcas.map(([k, d]) => h('div', { class: 'help-row' },
-          h('kbd', { text: k }), h('span', { text: d })))),
+        tabla('ESCRIBIR NORMAL AL CAPTURAR', hablando),
+        tabla('O CON MARCAS', marcas),
         !busca
           ? h('div', { class: 'help-examples' }, EJEMPLOS.map((e) => h('code', { text: e })))
           : null,
         !busca
-          ? h('div', { class: 'micro', style: 'margin-top:10px', text: 'NO HACE FALTA APRENDÉRSELO: AL ESCRIBIR UNA MARCA SALEN LAS OPCIONES.' })
+          ? h('div', { class: 'micro', style: 'margin-top:10px', text: 'NO HACE FALTA APRENDÉRSELO: LO ENTENDIDO SALE DEBAJO ANTES DE GUARDAR, Y SE QUITA CON UN TOQUE.' })
           : null);
     }
     vacio.hidden = hay > 0;

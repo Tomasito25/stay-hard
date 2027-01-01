@@ -12,8 +12,7 @@ import { add, h, toast, tomorrow } from '../util.js';
 import * as S from '../store.js';
 import * as V from '../voice.js';
 import * as viewkeys from '../viewkeys.js';
-import { parseCapture, describe } from '../parse.js';
-import { withAssist } from '../assist.js';
+import { understood, withAssist } from '../assist.js';
 import {
   pageHead, tasksHead, taskList, openDelegate, openEditor, askDelete, completeToggle,
 } from '../components.js';
@@ -78,9 +77,6 @@ function clarify(items) {
     style: 'font-size:18px;padding:12px 14px',
     dataset: { keepFocus: `clarify-${item.id}` },
   });
-  const eco = h('div', { class: 'capture-echo' });
-  const conAyuda = withAssist(titulo, { echo: eco });
-
   const proyecto = h('select', { class: 'select' },
     h('option', { value: '', text: 'Sin proyecto' }),
     S.selectableProjects().map((p) => h('option', { value: p.id, text: S.projectLabel(p), selected: p.id === item.projectId })));
@@ -89,23 +85,13 @@ function clarify(items) {
     S.allContexts().map((c) => h('option', { value: c, text: c, selected: c === item.context })));
   const fecha = h('input', { class: 'input', type: 'date', value: tomorrow() });
 
-  /** El titulo admite la misma sintaxis que la captura: @ # ! * !! */
-  const leer = () => parseCapture(titulo.value, {
-    projects: S.selectableProjects(),
-    contexts: S.allContexts(),
-  });
+  // El título se lee como la captura, y el día que diga es el que sale abajo para programar.
+  const { caja, leer } = understood(titulo, { onchange: (p) => { if (p.dueDate) fecha.value = p.dueDate; } });
+  const conAyuda = withAssist(titulo, { echo: caja });
 
-  const pintarEco = () => {
-    const linea = describe(leer(), { projects: S.selectableProjects(), recurrenceLabel: S.recurrenceLabel });
-    eco.textContent = linea;
-    eco.classList.toggle('on', !!linea);
-  };
-  titulo.addEventListener('input', pintarEco);
-  pintarEco();
-
-  /** Aplica lo escrito antes de decidir el destino. */
-  const aplicar = async () => {
-    const p = leer();
+  /** Aplica lo escrito antes de decidir el destino. Sin `natural`, los días escritos se quedan en el título. */
+  const aplicar = async (como) => {
+    const p = leer(como);
     let projectId = proyecto.value || p.projectId || null;
     if (!projectId && p.projectName) {
       const nuevo = await S.createProject({ name: p.projectName });
@@ -118,7 +104,8 @@ function clarify(items) {
       context: p.context || contexto.value || null,
       dueDate: p.dueDate || item.dueDate,
       deadline: p.deadline || item.deadline,
-      reminder: p.reminder || item.reminder,
+      // Si el día se cambia abajo, el aviso va con él.
+      reminder: (como?.dia && p.reminder?.slice(0, 10) === p.dueDate ? `${como.dia}${p.reminder.slice(10)}` : p.reminder) || item.reminder,
       recurrence: p.recurrence || item.recurrence,
       isCommitment: p.isCommitment || item.isCommitment,
       minutes: p.minutes || item.minutes,
@@ -139,12 +126,13 @@ function clarify(items) {
     // Regla de los dos minutos: si cuesta menos que archivarlo, se hace y punto.
     now: guard(async () => { await aplicar(); await completeToggle(item.id); avanzar(); }),
     delete: guard(async () => { await S.remove(item.id); toast('Eliminada.'); avanzar(); }),
-    reference: guard(async () => { await aplicar(); await S.makeReference(item.id); avanzar(); }),
-    someday: guard(async () => { await aplicar(); await S.makeSomeday(item.id); avanzar(); }),
+    reference: guard(async () => { await aplicar({ natural: false }); await S.makeReference(item.id); avanzar(); }),
+    someday: guard(async () => { await aplicar({ natural: false }); await S.makeSomeday(item.id); avanzar(); }),
     delegate: guard(async () => { await aplicar(); openDelegate(item.id, { after: avanzar }); }),
     schedule: guard(async () => {
-      const p = await aplicar();
-      await S.schedule(item.id, p.dueDate || fecha.value || tomorrow());
+      const dia = fecha.value || tomorrow();
+      await aplicar({ dia });
+      await S.schedule(item.id, dia);
       avanzar();
     }),
     next: guard(async () => { await aplicar(); await S.makeNext(item.id); avanzar(); }),

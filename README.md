@@ -393,7 +393,7 @@ Ajustes. Lo de cada día está a la vista; lo demás, plegado en su sitio:
 - **Tareas:** el tablero, los proyectos (con lo que toca ahora en cada uno;
   dentro, sus pasos, su entrega y sus horas reales), las listas (bandeja,
   siguientes, en espera y algún día) y las notas.
-- **Calendario:** por semana, mes o agenda, y los hábitos.
+- **Calendario:** por semana, mes o agenda, repartir la semana, y los hábitos.
 - **Tiempo:** el **día** (racha, hoy contra ayer y tu media, reparto, tu mejor
   hora, webs y apps, próximo horario), la **semana** (horas de cada día por
   categoría y si te pasaste del ocio), las **sesiones** y la **revisión**.
@@ -495,10 +495,9 @@ versión nueva, lo mismo otra vez: se actualiza sin perder nada.
 - **Relajar** cuesta lo mismo que siempre: se hace en el panel, con su desafío.
 - **Widgets:** «Tareas de hoy» (la lista) y «Lo siguiente» (solo la próxima). Se ponen
   dejando pulsado un hueco de la pantalla de inicio → Widgets → Stay Hard. Enseñan la
-  misma lista que Hoy, más lo que tenga justo hoy su aviso o su fecha tope. Las que
-  tienen aviso salen a su hora; las demás, seguidas desde ahora según lo que duran
-  («~18:45»). Con el ordenador apagado siguen lo que cambies en el móvil. Al tocarlos se
-  abre el panel.
+  misma lista que Hoy. Las que tienen aviso salen a su hora; las demás, seguidas desde
+  ahora según lo que duran («~18:45»). Con el ordenador apagado siguen lo que cambies en
+  el móvil. Al tocarlos se abre el panel.
 - **Lo que no puede:** impedir que la desinstales o le quites el permiso (el panel
   avisa si el móvil calla 12 horas o le falta un permiso), distinguir webs dentro
   de Chrome (se etiqueta Chrome entero) ni ver un vídeo en ventanita. Adelantar el
@@ -551,14 +550,34 @@ Si STAY HARD ya tiene tareas, no toca nada. Con `--reemplazar` guarda antes una
 copia de ellas. A partir de ahí usa solo este panel: GSD sigue con su propia
 copia y no se entera de lo que cambies aquí.
 
-**Escribir deprisa.** En cualquier campo de captura, o con la tecla `N`:
-`Comprar madera #puente ^viernes 30min`. `#` proyecto, `@` contexto, `!` cuándo
-lo haces, `^` fecha tope, `*` repetir, `%` aviso, `30min` lo que dura y `!!` no
-negociar. La tecla `?` enseña todos los atajos.
+**Escribir normal.** En cualquier campo de captura, o con la tecla `N`:
+`Dentista el 12 de enero a las 17:30`, `Repasar mates 2 horas`, `Gimnasio los
+martes y jueves`, `Entregar la memoria antes del 20`. Lo que ha entendido sale
+debajo antes de guardar, y cada cosa se quita con un toque. Ante la duda no toca
+nada: «la clase del lunes» se queda como está. No usa Claude ni necesita conexión.
+También valen las marcas: `#` proyecto, `@` contexto, `!` cuándo lo haces, `^`
+fecha tope, `*` repetir, `%` aviso, `30min` lo que dura y `!!` no negociar. La
+tecla `?` lo enseña todo.
+
+**Qué sale en Hoy.** Lo que pusiste para hoy o se quedó atrás, lo que no es
+negociable, lo que toca repetir, lo que avisa hoy y lo que vence hoy. Los widgets
+del móvil enseñan la misma lista. La víspera de cada fecha tope o entrega, a las
+18:00, llega un aviso con lo que queda.
+
+**Buscar y cambiar varias.** «Buscar», siempre arriba, encuentra por palabras
+sueltas y por proyecto. «Elegir varias» (tecla `V`) marca las que quieras, en una
+lista o entre lo encontrado, y les pone proyecto, día o duración, las aparca, las
+da por hechas o las borra. Todo se puede deshacer.
 
 **Qué cabe hoy.** De media rindes unas horas al día (los últimos 7 con datos); a
 eso se le quita lo que ya llevas. El plan se corta donde se acaba: lo de debajo
-no cabe, y un botón lo pasa a mañana. Una tarea sin duración cuenta media hora.
+no cabe, y un botón lo pasa al primer día con hueco antes de su entrega. Una tarea
+sin duración cuenta media hora.
+
+**Repartir la semana**, en el calendario, propone un día para cada tarea que no lo
+tiene o lo dejó pasar: antes lo que antes se entrega, sin pasar de lo que rindes de
+media y contando lo que ya tenía cada día. Cambias lo que quieras y solo se guarda
+si aceptas.
 
 **Los pasos de un proyecto** pueden ir en orden: entonces solo se ve el que toca
 y los demás esperan su turno. Si no los ordenas, se ven todos.

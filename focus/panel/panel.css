@@ -128,7 +128,8 @@ nav {
   gap: clamp(14px, 1.8vw, 26px);
 }
 
-nav a {
+nav a,
+#buscar {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -139,17 +140,22 @@ nav a {
   white-space: nowrap;
 }
 
-.barra nav a {
+.barra nav a,
+#buscar {
   min-height: 56px;
-  padding-top: 3px;
+  padding: 3px 0 0;
+  border: 0;
   border-bottom: 3px solid transparent;
+  background: none;
+  cursor: pointer;
 }
 
 .utiles {
   margin-left: auto;
 }
 
-nav a:hover {
+nav a:hover,
+#buscar:hover {
   color: var(--texto);
 }
 
@@ -2207,7 +2213,8 @@ textarea::placeholder {
     height: 22px;
   }
 
-  .barra nav a {
+  .barra nav a,
+  #buscar {
     justify-content: center;
     min-height: 48px;
     padding: 0;
@@ -2219,8 +2226,9 @@ textarea::placeholder {
     gap: 0;
   }
 
-  .utiles a {
-    min-width: 48px;
+  .utiles a,
+  #buscar {
+    min-width: 46px;
   }
 
   .utiles span,
@@ -2361,5 +2369,27 @@ textarea::placeholder {
 
   .h-acciones {
     justify-content: flex-start;
+  }
+}
+
+/* En los móviles más estrechos la barra cabe apretándose: nada se queda fuera. */
+@media (max-width: 400px) {
+  .barra {
+    gap: 6px;
+  }
+
+  .marca {
+    font-size: 19px;
+  }
+
+  .utiles a,
+  #buscar {
+    min-width: 40px;
+  }
+
+  .estado {
+    min-width: 0;
+    gap: 5px;
+    font-size: 12px;
   }
 }

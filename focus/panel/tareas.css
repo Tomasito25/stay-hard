@@ -33,7 +33,7 @@
   .linea > label { display: block; margin-bottom: 6px; color: var(--apagado); font-size: 14px; }
   .linea-fila { display: flex; align-items: flex-start; gap: 8px; }
   .linea-fila > .assist-wrap, .linea-fila > .input { flex: 1; min-width: 0; }
-  .linea .capture-echo:empty { display: none; }
+  .capture-echo[role="group"]:empty { display: none; }
   /* Las marcas flotan, y solo mientras se escribe: si empujaran la página, al salir del campo se perdería el clic. */
   .linea .assist-legend { display: none; position: absolute; z-index: 4; top: 100%; left: 0; right: 0; margin: 2px 0 0; padding: 8px; border: 2px solid var(--base); background: var(--panel); }
   .linea:focus-within .assist-legend { display: flex; }
@@ -199,6 +199,18 @@
   .propuesta-cuando { flex: 0 0 130px; color: var(--texto-2); font-size: 15px; }
   .propuesta-dicho { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 0 0 auto; margin-left: auto; }
   .propuesta > .botones { margin-top: 14px; }
+  .sin-dia { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0 0 10px; padding: 10px 12px; border: 2px solid var(--warning); }
+  .reparto > .chip { margin-top: 12px; }
+  .reparto-dia { margin-top: 22px; }
+  .reparto-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; padding-bottom: 6px; border-bottom: 2px solid var(--base); }
+  .reparto-cabeza h3 { margin: 0; font-size: 19px; font-weight: 800; }
+  .reparto-cabeza h3::first-letter { text-transform: uppercase; }
+  .reparto-cabeza + .nota, .reparto-dia ul + .nota { margin-top: 8px; }
+  .reparto-fila { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--raya); }
+  .reparto-fila strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .reparto-fila .select { flex: none; width: 118px; min-height: 40px; }
+  .reparto-nombre { overflow-wrap: anywhere; }
+  .reparto .nota.tarde { color: var(--warning); font-weight: 700; }
   .propuesta-caja { margin: 18px 0 4px; padding: 18px 20px 20px; border: 2px solid var(--base); }
   .rotulo { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: 0; text-transform: none; }
   .rotulo + p { margin-top: 8px; color: var(--texto-2); }
@@ -322,6 +334,26 @@
   .someday-age { margin-top: 12px; color: #3a3a3f; font-size: 17px; }
   .someday-card :is(.micro, .card-note) { color: #3a3a3f; }
 
+  /* ---- elegir varias a la vez ------------------------------------------------------------- */
+  .elegir-varias { order: 4; align-self: flex-end; padding: 10px 0; }
+  .vista-cabeza .elegir-varias { margin-left: auto; }
+  .elige { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; border: 2px solid var(--base); background: var(--fondo); color: transparent; font-size: 18px; }
+  .elegida .elige { border-color: var(--texto); background: var(--texto); color: var(--fondo); }
+  .elegida { outline: 2px solid var(--texto); outline-offset: -2px; background: var(--panel-2); }
+  .carta > .elige, .paso-ahora > .elige { position: absolute; z-index: 1; top: 12px; right: 12px; }
+  .paso-ahora:has(> .elige) { position: relative; }
+  :is(.carta-fuerte, .paso-ahora).elegida { outline: 4px solid var(--rojo); outline-offset: 0; background: var(--texto); }
+  :is(.carta-fuerte, .paso-ahora).elegida .elige { border-color: var(--fondo); background: var(--fondo); color: var(--texto); }
+  .varias { position: sticky; z-index: 6; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 28px; padding: 12px var(--margen); border-top: 2px solid var(--texto); background: var(--panel); }
+  .varias-cuantas, .varias-que { display: flex; align-items: center; gap: 10px; }
+  .varias-cuantas strong { min-width: 6.5em; font-variant-numeric: tabular-nums; }
+  .varias-que { flex-wrap: wrap; gap: 4px; }
+  .varias-que .row-act { min-height: 44px; padding: 4px 12px; border: 2px solid var(--base); font-size: 13px; }
+  .varias-que .row-act:disabled { opacity: 0.45; }
+  .varias-que .row-act:disabled:hover { background: none; color: inherit; }
+  .sheet .varias { margin-top: 0; padding: 12px 20px; }
+  .pick-busca { width: 100%; margin-bottom: 8px; }
+
   /* ---- fichas que se abren encima ---------------------------------------------------------- */
   &#overlay { position: fixed; z-index: 25; inset: 0; padding: 7vh 16px 0; overflow-y: auto; background: rgba(0, 0, 0, 0.78); }
   .sheet { max-width: 680px; margin: 0 auto 48px; border-top: 8px solid var(--texto); background: var(--panel); box-shadow: var(--sombra); }
@@ -354,11 +386,21 @@
   .name-with-code .input { flex: 1; }
   .capture-echo { min-height: 20px; margin-top: 6px; color: var(--apagado); font-size: 14px; }
   .capture-echo.on { color: var(--texto); }
+  .capture-echo[role="group"] { display: flex; flex-wrap: wrap; gap: 6px; }
+  .entendido { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; max-width: 100%; padding: 4px 8px 4px 11px; border: 1px solid var(--texto-2); background: var(--panel-2); color: var(--texto); font-size: 15px; text-align: left; cursor: pointer; }
+  .entendido .icon { flex: none; width: 14px; height: 14px; color: var(--apagado); }
+  .entendido:hover { border-color: var(--rojo); }
+  .entendido:hover .icon { color: var(--texto); }
   .capture { max-width: 720px; margin: 12vh auto 0; }
   .capture-hint { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; color: var(--texto-2); font-size: 14px; }
   .capture-log { display: flex; flex-direction: column; gap: 6px; margin-top: 22px; }
   .capture-log div { color: var(--texto-2); font-size: 16px; }
+  .search-fila { display: flex; align-items: stretch; }
+  .search-fila .search-input { flex: 1; min-width: 0; border-width: 0 0 2px; }
+  .search-fila .nav-mini { flex: none; width: 64px; border-bottom: 2px solid var(--texto); }
   .search-results { max-height: 52vh; overflow-y: auto; }
+  .search-pie { padding: 12px 20px; border-top: 1px solid var(--raya); }
+  .sheet-buscar.eligiendo .sr:not(.elegida):hover { background: var(--panel-2); }
   .sr { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 8px 20px; border-top: 1px solid var(--raya); }
   .sr.on { background: var(--texto); color: var(--fondo); }
   .sr-kind { flex: 0 0 92px; color: var(--apagado); font-size: 13px; }
@@ -677,9 +719,23 @@
     .row-acts:not(.fijas) { display: none; }
     .row.cursor .row-acts { display: flex; }
     .losa .boton-fuerte { flex: 1 0 100%; }
+    .varias { bottom: calc(60px + env(safe-area-inset-bottom)); margin-inline: 0; padding: 10px var(--margen); }
+    .sheet .varias { bottom: 0; }
+    .varias-cuantas { flex: 1 0 100%; }
+    .varias-cuantas strong { flex: 1; }
+    .varias-que { display: grid; grid-template-columns: repeat(3, 1fr); flex: 1 0 100%; }
+    .varias-que .row-act { text-align: center; }
+    .sr { padding: 8px 14px; gap: 10px; }
+    .sr-kind { flex-basis: 78px; font-size: 12px; }
+    .sr-title { white-space: normal; }
+    .sr-meta { display: none; }
     .losa .boton:not(.boton-fuerte) { flex: 1; }
     .plan-fila, .paso { gap: 10px; }
     .plan-fila .mini-hueco { display: none; }
+    .reparto-fila { flex-wrap: wrap; gap: 4px 12px; padding: 10px 0; }
+    .reparto-fila .plan-que { flex-basis: 100%; }
+    .reparto-fila strong { flex: 1; }
+    .reparto-fila .select { width: 150px; min-height: 44px; }
     .viene > li { gap: 10px; }
     .viene strong { flex-basis: 74px; }
     .viene-dato { white-space: nowrap; }
@@ -689,6 +745,7 @@
     .sheet-body { padding: 14px 18px 20px; }
     .sheet-foot { padding: 12px 18px; }
     .cal-head > .board-tools-group { flex: 0 0 100%; }
+    .cal-head .btn-primary { flex: 1 0 100%; }
     .cal-month { flex: 1; min-width: 0; font-size: 16px; }
     .cal-cell { min-height: 64px; padding: 4px; }
     .cal-cell .cal-chip { min-height: 8px; padding: 0; }
@@ -705,6 +762,14 @@
     .row-acts.fijas { opacity: 1; }
   }
 }
+
+/* Eligiendo varias: lo que se pulsa es la fila entera, y lo que no sirve para elegir se aparta. */
+.eligiendo .elegir-varias { visibility: hidden; }
+.eligiendo [data-task-id] { cursor: pointer; user-select: none; }
+.eligiendo :is(.row-check, .row-acts, .card-acts, .paso-n, .carta-pie .mini, .paso .mini, .paso-ahora .botones) { display: none; }
+.eligiendo :is(.carta, .paso-ahora) h3 { padding-right: 36px; }
+:root:has(.varias) .avisos { bottom: 84px; }
+@media (max-width: 760px) { :root:has(.varias) .avisos { bottom: calc(232px + env(safe-area-inset-bottom)); } }
 
 /* Con otro acento, el borde del botón de la losa se quedaría sin contraste. */
 :root[data-acento]:not([data-acento="rojo"]) .gsd :is(.losa, .paso-ahora) .boton-fuerte { border-color: var(--fondo); }

@@ -193,3 +193,46 @@ test('lo de hoy es lo mismo que enseñan los widgets del móvil', async () => {
   await con({ tasks, projects, meta, hours: { tasks: spent_s } });
   assert.deepEqual(S.dayPlan().map((x) => [x.id, x.minutes]), esperado);
 });
+
+test('lo que se repite nace con su primer día', async () => {
+  await con({ tasks: [] });
+  const dia = (n) => new Date(`${addDays(hoy, n)}T12:00`).getDay();
+  const [diaria, pasado, conAviso] = [await S.captureSmart('Vitaminas *diario'), await S.addTask({ title: 'Basura', recurrence: { kind: 'weekdays', days: [dia(2)] } }), await S.addTask({ title: 'Natación', recurrence: { kind: 'weekdays', days: [dia(2)] }, reminder: `${addDays(hoy, 3)}T18:00` })];
+  assert.deepEqual([diaria.dueDate, pasado.dueDate, pasado.status, conAviso.dueDate], [hoy, addDays(hoy, 2), 'scheduled', addDays(hoy, 9)], 'contando desde el día del aviso');
+  assert.deepEqual(ids(S.todayList()), [diaria.id]);
+});
+
+test('lo mismo a varias a la vez, y deshacerlo de un toque', async () => {
+  const s = await con({ tasks: [
+    tarea('a1', { recurrence: { kind: 'daily' }, dueDate: hoy }), tarea('b2', { isCommitment: true, isOneThing: true, dueDate: hoy }), tarea('c3', { status: 'waiting', waitingFor: 'Marta' }),
+  ], waitings: [{ id: 'w', taskId: 'c3', person: 'Marta', description: 'El libro' }] });
+  let dibujos = 0;
+  const adios = S.subscribe(() => { dibujos += 1; });
+  const antes = JSON.stringify(S.state.tasks);
+  const todas = ['a1', 'b2', 'c3', 'no-existe'];
+  let deshacer = await S.toMany(todas, S.complete);
+  assert.deepEqual([S.state.tasks.length, S.completedToday().length, dibujos], [4, 3, 1], 'la diaria deja la de mañana, y la pantalla se dibuja una vez');
+  await deshacer();
+  assert.equal(JSON.stringify(S.state.tasks), antes);
+  deshacer = await S.toMany(todas, S.remove);
+  await espera();
+  assert.deepEqual([S.state.tasks.length, S.state.waitings.length, s.doc('tasks', 'a1')], [0, 0, null]);
+  await deshacer(); await espera();
+  assert.deepEqual([S.state.tasks.length, S.waitingByTask('c3').description, s.doc('tasks', 'c3').waitingFor], [3, 'El libro', 'Marta']);
+  deshacer = await S.toMany(todas, S.makeSomeday);
+  assert.equal(S.somedayList().length, 3);
+  await deshacer();
+  assert.deepEqual([S.oneThing().id, S.byId('c3').status, S.waitingByTask('c3').person], ['b2', 'waiting', 'Marta']);
+  adios();
+});
+
+test('poner día a una tarea desde fuera de su ficha', async () => {
+  await con({ tasks: [tarea('a1', { status: 'inbox' }), tarea('b2', { dueDate: hoy, isCommitment: true }), tarea('c3', { status: 'waiting', waitingFor: 'Marta' }), tarea('d4', { status: 'someday' })] });
+  const dia = addDays(hoy, 3);
+  for (const id of ['a1', 'b2', 'c3', 'd4']) await S.setDay(id, dia);
+  assert.deepEqual(S.state.tasks.map((t) => [t.status, t.dueDate, t.postponeCount, t.isCommitment]), [
+    ['scheduled', dia, 0, false], ['scheduled', dia, 1, false], ['waiting', dia, 0, false], ['scheduled', dia, 0, false],
+  ], 'solo cuenta como aplazada la que ya tenía día');
+  await S.setDay('a1', null);
+  assert.deepEqual([S.byId('a1').status, S.byId('a1').dueDate], ['next', null]);
+});

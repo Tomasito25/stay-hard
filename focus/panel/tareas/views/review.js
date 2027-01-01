@@ -13,10 +13,11 @@ import { add, h, icon, plural, weekStart, fmtLong, fmtDate, relDate, today, addD
 import * as S from '../store.js';
 import * as V from '../voice.js';
 import * as focus from '../focus.js';
+import { understood } from '../assist.js';
 import * as inbox from './inbox.js';
 import {
   pageHead, section, openEditor, openDelegate, openPostpone, askDelete,
-  askOneThing, askCommit, confirmSheet, deadlineTag, pickTask, completeToggle,
+  askOneThing, askCommit, confirmSheet, deadlineTag, pickTask, completeToggle, vaciar,
 } from '../components.js';
 
 /**
@@ -340,13 +341,11 @@ function panelProyectos() {
         class: 'input', type: 'text', placeholder: 'La siguiente acción física y concreta',
         autocomplete: 'off', dataset: { keepFocus: `rv-next-${p.id}` },
       });
+      const entendido = understood(campo);
       campo.addEventListener('keydown', async (e) => {
-        if (e.key !== 'Enter') return;
-        const valor = campo.value.trim();
-        if (!valor) return;
+        if (e.key !== 'Enter' || !campo.value.trim()) return;
         e.preventDefault();
-        campo.value = '';
-        const t = await S.captureSmart(valor);
+        const t = await S.captureSmart(...vaciar(campo, entendido));
         if (!t) return;
         await S.updateTask(t.id, { projectId: p.id });
         await S.makeNext(t.id);
@@ -363,7 +362,7 @@ function panelProyectos() {
           onclick: () => { location.hash = `#proyectos/${p.id}`; },
         }, h('span', { class: 'proj-code', text: p.code || '' }), p.name),
         h('div', { class: 'rv-desc', style: 'margin:-4px 0 6px', text: motivo }),
-        campo));
+        campo, entendido.caja));
     }
   }
 

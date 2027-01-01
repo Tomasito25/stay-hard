@@ -47,6 +47,38 @@ class Tasks(unittest.TestCase):
         self.assertEqual(run([task(projectId="p")], paused), [])
 
 
+class Deadlines(unittest.TestCase):
+    EVE = datetime(2026, 11, 25, 18, 0, 5, tzinfo=MADRID)
+
+    def test_the_evening_before(self) -> None:
+        casa = {"id": "p", "name": "Casa", "deadline": "2026-11-26", "createdAt": "2026-11-01T10:00:00.000Z"}
+        tasks = [task(reminder=None, deadline="2026-11-26", projectId="p"), task(id="b", title="Ensayo", reminder=None, deadline="2026-11-26"), task(id="c", reminder=None, deadline="2026-11-27")]
+        self.assertEqual(run(tasks, [casa]), [], "por la mañana, todavía no")
+        [notice] = run(tasks, [casa], now=self.EVE)
+        self.assertEqual((notice.key, notice.title, notice.urgent, notice.stale), ("tope|2026-11-26", "STAY HARD: vence mañana", False, False))
+        self.assertEqual(notice.body, "Entrega de Casa: queda 1 tarea\nLlamar (Casa)\nEnsayo")
+        self.assertEqual(run(tasks, [casa], sent={"tope|2026-11-26"}, now=self.EVE), [], "una vez")
+
+    def test_if_the_computer_was_off(self) -> None:
+        [notice] = run([task(reminder=None, deadline="2026-11-25")])
+        self.assertEqual((notice.key, notice.title, notice.urgent), ("tope|2026-11-25", "STAY HARD: vence hoy", True))
+        self.assertEqual(run([task(reminder=None, deadline="2026-11-25", createdAt="2026-11-25T08:00:00.000Z")]), [], "la acabas de escribir: ya lo sabes")
+        self.assertEqual(run([task(reminder=None, deadline="2026-11-24")]), [], "pasado el día ya no avisa: sigue en Hoy")
+
+    def test_not_for_these(self) -> None:
+        def eve(tasks: list[Any], projects: list[Any] = []) -> list[str]:  # noqa: B006
+            return [n.body for n in run(tasks, projects, now=self.EVE)]
+
+        day = {"reminder": None, "deadline": "2026-11-26"}
+        for bad in (task(**day, completed=True), task(**day, status="someday"), task(**day, status="reference"), task(reminder=None, deadline="mañana")):
+            self.assertEqual(eve([bad]), [], bad)
+        for status in ("paused", "done"):
+            self.assertEqual(eve([], [{"id": "p", "name": "Casa", "deadline": "2026-11-26", "status": status}]), [])
+        self.assertEqual(eve([task(**day, projectId="p")], [{"id": "p", "name": "Casa", "status": "paused"}]), [])
+        self.assertEqual(eve([], [{"id": "p", "name": "Casa", "deadline": "2026-11-26"}]), ["Entrega de Casa: todo hecho"])
+        self.assertEqual(eve([task(**day, id=str(i), title=f"T{i}") for i in range(7)]), ["T0\nT1\nT2\nT3\nT4\ny 2 más"])
+
+
 class Habits(unittest.TestCase):
     def test_kinds(self) -> None:
         self.assertEqual([(n.key, n.title, n.body) for n in run(habits=[habit()])], [("habito|h|2026-11-25T10:00", "STAY HARD: hábito", "Correr")])

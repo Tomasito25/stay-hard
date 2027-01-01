@@ -1,5 +1,5 @@
 {
-  "que": "Lo de hoy, para el panel (store.test.mjs) y para el móvil (test_agenda.py). {+N} es una fecha: hoy más N días.",
+  "que": "Lo de hoy, para el panel (store.test.mjs) y para el móvil (test_agenda.py y, sin el ordenador, test_alone.py). {+N} es una fecha: hoy más N días.",
   "tasks": [
     { "id": "normal", "title": "Con día de hoy", "status": "next", "dueDate": "{+0}", "createdAt": "2026-01-05T10:00:00.000Z", "projectId": "p", "minutes": 45 },
     { "id": "programada", "title": "Programada que llega", "status": "scheduled", "dueDate": "{+0}", "createdAt": "2026-01-04T10:00:00.000Z" },
@@ -17,7 +17,19 @@
     { "id": "algun-dia", "title": "Aparcada", "status": "someday", "dueDate": "{+0}", "createdAt": "2026-01-01T10:00:00.000Z" },
     { "id": "hecha", "title": "Ya hecha", "status": "done", "completed": true, "dueDate": "{+0}", "createdAt": "2026-01-01T10:00:00.000Z" },
     { "id": "pausada", "title": "De un proyecto en pausa", "status": "next", "projectId": "q", "dueDate": "{+0}", "createdAt": "2026-01-01T10:00:00.000Z" },
-    { "id": "despierta", "title": "De uno que vuelve hoy", "status": "next", "projectId": "r", "dueDate": "{+0}", "createdAt": "2026-01-06T10:00:00.000Z" }
+    { "id": "despierta", "title": "De uno que vuelve hoy", "status": "next", "projectId": "r", "dueDate": "{+0}", "createdAt": "2026-01-06T10:00:00.000Z" },
+    { "id": "vence-hoy", "title": "Sin día, con la fecha tope hoy", "status": "next", "deadline": "{+0}", "createdAt": "2026-01-14T10:00:00.000Z" },
+    { "id": "vencio", "title": "Sin día, con la fecha tope pasada", "status": "next", "deadline": "{-2}", "createdAt": "2026-01-13T10:00:00.000Z" },
+    { "id": "vence-pronto", "title": "Sin día, vence en dos días", "status": "next", "deadline": "{+2}", "createdAt": "2026-01-01T10:00:00.000Z" },
+    { "id": "aviso-hoy", "title": "Sin día, con aviso hoy", "status": "next", "reminder": "{+0}T19:30", "createdAt": "2026-01-15T10:00:00.000Z" },
+    { "id": "aviso-ayer", "title": "Sin día, con un aviso que ya sonó", "status": "next", "reminder": "{-1}T09:00", "createdAt": "2026-01-01T10:00:00.000Z" },
+    { "id": "diaria", "title": "Se repite a diario, sin primer día", "status": "next", "recurrence": { "kind": "daily" }, "createdAt": "2026-01-16T10:00:00.000Z" },
+    { "id": "por-dias", "title": "Se repite ciertos días y hoy toca", "status": "next", "recurrence": { "kind": "weekdays", "days": [0, 1, 2, 3, 4, 5, 6] }, "createdAt": "2026-01-17T10:00:00.000Z" },
+    { "id": "diaria-manana", "title": "Diaria, ya hecha hoy", "status": "scheduled", "dueDate": "{+1}", "recurrence": { "kind": "daily" }, "createdAt": "2026-01-02T10:00:00.000Z" },
+    { "id": "bandeja", "title": "Sin ordenar pero con día de hoy", "status": "inbox", "dueDate": "{+0}", "createdAt": "2026-01-18T10:00:00.000Z" },
+    { "id": "suelta", "title": "Sin ordenar", "status": "inbox", "createdAt": "2026-01-01T10:00:00.000Z" },
+    { "id": "aplazada", "title": "Vence hoy, pero la pasaste a otro día", "status": "scheduled", "dueDate": "{+2}", "deadline": "{+0}", "createdAt": "2026-01-01T09:00:00.000Z" },
+    { "id": "aparcada-tope", "title": "Aparcada con fecha tope", "status": "someday", "deadline": "{+0}", "createdAt": "2026-01-01T10:00:00.000Z" }
   ],
   "projects": [
     { "id": "p", "code": "P01", "name": "Puente", "status": "active", "createdAt": "2026-01-01T00:00:00.000Z" },
@@ -29,5 +41,6 @@
     { "id": "plan", "day": "{+0}", "items": [{ "id": "planeada", "why": "" }, { "id": "normal", "why": "" }] }
   ],
   "spent_s": { "prometida": 1500, "normal": 2600 },
-  "hoy": [["unica", 20], ["planeada", 10], ["normal", 15], ["atrasada", 30], ["paso3", 30], ["prometida", 35], ["programada", 30], ["despierta", 30]]
+  "hoy": [["unica", 20], ["planeada", 10], ["normal", 15], ["atrasada", 30], ["vencio", 30], ["vence-hoy", 30], ["paso3", 30], ["prometida", 35],
+    ["programada", 30], ["despierta", 30], ["aviso-hoy", 30], ["diaria", 30], ["por-dias", 30], ["bandeja", 30]]
 }
