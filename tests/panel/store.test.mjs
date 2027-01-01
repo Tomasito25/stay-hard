@@ -193,3 +193,11 @@ test('lo de hoy es lo mismo que enseñan los widgets del móvil', async () => {
   await con({ tasks, projects, meta, hours: { tasks: spent_s } });
   assert.deepEqual(S.dayPlan().map((x) => [x.id, x.minutes]), esperado);
 });
+
+test('lo que se repite nace con su primer día', async () => {
+  await con({ tasks: [] });
+  const dia = (n) => new Date(`${addDays(hoy, n)}T12:00`).getDay();
+  const [diaria, pasado, conAviso] = [await S.captureSmart('Vitaminas *diario'), await S.addTask({ title: 'Basura', recurrence: { kind: 'weekdays', days: [dia(2)] } }), await S.addTask({ title: 'Natación', recurrence: { kind: 'weekdays', days: [dia(2)] }, reminder: `${addDays(hoy, 3)}T18:00` })];
+  assert.deepEqual([diaria.dueDate, pasado.dueDate, pasado.status, conAviso.dueDate], [hoy, addDays(hoy, 2), 'scheduled', addDays(hoy, 9)], 'contando desde el día del aviso');
+  assert.deepEqual(ids(S.todayList()), [diaria.id]);
+});

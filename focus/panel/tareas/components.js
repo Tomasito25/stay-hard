@@ -494,6 +494,10 @@ export function openEditor(id) {
     if (!edited(rep) || (rep.value.trim() && !r)) return; // sin cambios, o no se entiende: no se toca lo guardado
     settle(rep);
     guardar({ recurrence: r });
+    if (r && !due.value) { // sin un primer día no estaría en ninguno
+      due.value = S.firstDate(r);
+      due.dispatchEvent(new Event('change', { bubbles: true }));
+    }
   });
   rep.addEventListener('input', () => { pintarRep(); repGuarda.input(); });
   rep.addEventListener('blur', repGuarda.blur);

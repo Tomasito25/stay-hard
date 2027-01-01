@@ -159,6 +159,13 @@ export function nextDate(rule, from = today()) {
   return null;
 }
 
+/** La primera vez que toca, contando el propio día. Lo de cada día o cada tantos empieza cuando quieras: ya. */
+export function firstDate(rule, from = today()) {
+  const r = normRecurrence(rule);
+  if (!r) return null;
+  return r.kind === 'daily' || r.kind === 'interval' ? from : nextDate(r, addDays(from, -1));
+}
+
 export function recurrenceLabel(rule) {
   const r = normRecurrence(rule);
   if (!r) return '';
@@ -468,10 +475,12 @@ export async function captureSmart(raw) {
 
 /** Una tarea con sus campos ya puestos. Sin nada que la sitúe va a la bandeja: falta decidir qué es. */
 export async function addTask({ title, projectId = null, context = null, dueDate = null, deadline = null, reminder = null, recurrence = null, isCommitment = false, minutes = null, person = null }) {
-  const decidida = !!(dueDate || deadline || reminder || context || projectId || recurrence || isCommitment);
+  // Lo que se repite necesita un primer día: sin él no estaría en ninguno hasta hacerla una vez.
+  const dia = dueDate || firstDate(recurrence, reminder ? reminder.slice(0, 10) : today());
+  const decidida = !!(dia || deadline || reminder || context || projectId || recurrence || isCommitment);
   const t = newTask(title, {
-    status: decidida ? (dueDate && dueDate > today() ? STATUS.SCHEDULED : STATUS.NEXT) : STATUS.INBOX,
-    projectId, context, dueDate, deadline, reminder, recurrence, isCommitment, minutes,
+    status: decidida ? (dia && dia > today() ? STATUS.SCHEDULED : STATUS.NEXT) : STATUS.INBOX,
+    projectId, context, dueDate: dia, deadline, reminder, recurrence, isCommitment, minutes,
   });
   state.tasks.push(t);
   await persistTask(t);
@@ -1543,21 +1552,37 @@ export const oneThing = () => state.tasks.find((t) => t.isOneThing && !t.complet
 /** Vence hoy o antes: lo programado llega y se convierte en trabajo de hoy. */
 export const isDue = (t) => !!t.dueDate && t.dueDate <= today();
 
-/** Un compromiso con fecha futura es de ese día, no de hoy. */
-const commitmentForToday = (t) => t.isCommitment && (!t.dueDate || t.dueDate <= today());
+/**
+ * De qué día es una tarea: del que le pusiste. Sin él, lo comprometido y lo que se repite a diario es de hoy
+ * hasta que se haga, y lo demás, del día de su fecha tope, de su aviso o en que toca repetirla, lo que antes
+ * llegue. Una fecha tope pasada sigue siendo cosa de hoy; un aviso pasado, no.
+ *
+ * Los widgets del móvil usan la misma regla: `pending` en focus/agenda.py y en sin-ordenador.js. Las tres se
+ * prueban con tests/panel/hoy.json: si cambias una, cambia las otras.
+ */
+export function dayOf(t) {
+  if (t.dueDate) return t.dueDate;
+  const rep = t.recurrence;
+  if (t.isCommitment || (rep && (rep.kind === 'daily' || rep.kind === 'interval'))) return today();
+  const aviso = t.reminder && t.reminder.slice(0, 10) >= today() ? t.reminder.slice(0, 10) : null;
+  return [t.deadline, aviso, firstDate(rep)].filter(Boolean).sort()[0] || null;
+}
+
+const DE_HOY = new Set([STATUS.INBOX, STATUS.NEXT, STATUS.SCHEDULED]);
+
+/** No admite otro día: se te ha pasado el que le pusiste o llega su fecha tope. */
+export const isPressing = (t) => isOverdue(t) || (!!t.deadline && !t.completed && t.deadline <= today());
 
 export function todayList() {
+  const hoy = today();
   const despues = stepsAhead();
+  const de = (t) => { const d = dayOf(t); return !!d && d <= hoy; };
   return active()
-    .filter((t) => !despues.has(t.id))
-    .filter((t) =>
-      (t.status === STATUS.NEXT || t.status === STATUS.SCHEDULED) &&
-      (commitmentForToday(t) || isDue(t)))
+    .filter((t) => DE_HOY.has(t.status) && !despues.has(t.id) && de(t))
     .sort((a, b) => {
       if (a.isOneThing !== b.isOneThing) return a.isOneThing ? -1 : 1;
-      const ao = isOverdue(a) ? 0 : 1;
-      const bo = isOverdue(b) ? 0 : 1;
-      if (ao !== bo) return ao - bo;
+      const prisa = isPressing(b) - isPressing(a);
+      if (prisa) return prisa;
       if (a.isCommitment !== b.isCommitment) return a.isCommitment ? -1 : 1;
       return a.createdAt.localeCompare(b.createdAt);
     });

@@ -34,23 +34,35 @@ class Agenda(unittest.TestCase):
         answer = agenda.pending(data, data["spent_s"], NOW.timestamp(), MADRID)
         now = [t for t in answer["tasks"] if (t["day"] or day(0)) <= day(0)]
         self.assertEqual([[t["id"], t["minutes"]] for t in now], data["hoy"])
-        self.assertEqual([(t["id"], t["day"]) for t in answer["tasks"][len(now):]], [("manana", day(1)), ("promesa-futura", day(3))], "y detrás, lo que viene")
+        self.assertEqual([(t["id"], t["day"]) for t in answer["tasks"][len(now):]], [("manana", day(1)), ("diaria-manana", day(1)), ("aplazada", day(2)), ("vence-pronto", day(2)), ("promesa-futura", day(3))], "y detrás, lo que viene")
         self.assertEqual((now[2]["project"], now[2]["guessed"], now[3]["guessed"]), ("Puente", False, True))
 
     def test_a_reminder_or_a_deadline_gives_the_day_to_what_has_none(self) -> None:
         answer = ask([
             {"status": "inbox", "reminder": f"{day(0)}T19:30"},
             {"deadline": day(0)},
-            {"deadline": day(-3)},  # ya pasó: está en «Lo que viene», no en Hoy
+            {"deadline": day(-3)},  # ya pasó y sigue sin hacerse
             {"dueDate": day(4), "deadline": day(0)},  # la planeaste para otro día
             {"reminder": f"{day(2)}T09:00", "deadline": day(5)},
             {"status": "waiting", "reminder": f"{day(0)}T10:00"},
             {"deadline": day(7)},  # más allá de lo que se manda
         ])
         self.assertEqual([(t["id"], t["day"], t["at"]) for t in answer["tasks"]], [
-            ("t0", day(0), f"{day(0)}T19:30"), ("t1", day(0), None), ("t4", day(2), f"{day(2)}T09:00"), ("t3", day(4), None),
+            ("t1", day(0), None), ("t2", day(-3), None), ("t0", day(0), f"{day(0)}T19:30"), ("t4", day(2), f"{day(2)}T09:00"), ("t3", day(4), None),
         ])
-        self.assertEqual([t["only"] for t in answer["tasks"]], [True, True, True, False], "solo ese día; la planeada se arrastra")
+        self.assertEqual([t["only"] for t in answer["tasks"]], [False, False, True, True, False], "la del aviso, solo ese día; las demás se arrastran")
+
+    def test_what_repeats_without_a_first_day(self) -> None:  # NOW es martes 29
+        def rule(kind: str, **more: Any) -> dict[str, Any]:
+            return {"recurrence": {"kind": kind, **more}}
+
+        answer = ask([
+            rule("daily"), rule("interval", n=3), rule("weekdays", days=[2]), rule("weekdays", days=[1, 4]), rule("monthly", day=29), rule("monthly", day=1),
+            rule("monthly", day=28), rule("weekdays", days=[]), rule("weekdays", days="mar"), rule("nunca"), {"recurrence": "diario"}, {**rule("weekdays", days=[3]), "deadline": day(-1)},
+        ])
+        self.assertEqual([(t["id"], t["day"], t["only"]) for t in answer["tasks"]], [
+            ("t11", day(-1), False), ("t0", None, False), ("t1", None, False), ("t2", day(0), True), ("t3", day(2), True), ("t5", day(3), True),
+        ], "el día 29 del mes no existe para el panel: se queda en 28, y el 28 ya pasó")
 
     def test_yesterdays_plan_and_broken_data_do_not_matter(self) -> None:
         plan = {"id": "plan", "day": day(-1), "items": [{"id": "t1"}]}

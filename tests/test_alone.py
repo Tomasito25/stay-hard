@@ -95,6 +95,15 @@ class Alone(_Phone):
         docs = {**{store: [] for store in ("tasks", "projects", "waitings", "sessions", "meta")}, **data}
         self.assertEqual(mine, json.loads(json.dumps(agenda.pending(docs, {"normal": 1500, "unica": 1100}, now, MADRID))))
 
+    def test_what_repeats_falls_on_the_same_day(self) -> None:
+        rules = [{"kind": "daily"}, {"kind": "interval", "n": 3}, {"kind": "weekdays", "days": [1, 4]}, {"kind": "weekdays", "days": [0]}, {"kind": "weekdays"},
+                 {"kind": "monthly", "day": 1}, {"kind": "monthly", "day": 15}, {"kind": "monthly", "day": 31}, {"kind": "monthly"}, None]
+        docs: dict[str, list[dict[str, Any]]] = {store: [] for store in ("projects", "waitings", "sessions", "meta")}
+        docs["tasks"] = [{"id": str(i), "title": "T", "status": "next", "createdAt": str(i), "recurrence": rule} for i, rule in enumerate(rules)]
+        days = [self.clock.wall + n * 86400 for n in range(40)]
+        mine = self.phone(*(["hoy", docs, {}, now] for now in days))
+        self.assertEqual(mine, [agenda.pending(docs, {}, now, MADRID) for now in days])
+
     def test_a_whole_session(self) -> None:
         out = self.phone(
             self.start_here(name="Papel", minutes=30, rigidity="delay", task_id="a"),

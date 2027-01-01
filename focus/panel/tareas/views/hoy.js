@@ -79,6 +79,13 @@ function lugar(t) {
   ];
 }
 
+/** Por qué está aquí lo que no has puesto tú para hoy, y lo que ya no admite otro día. */
+function motivo(t) {
+  if (t.deadline && t.deadline <= today()) return ` · ${t.deadline < today() ? 'venció' : 'vence'} ${dayLong(t.deadline)}`;
+  if (t.dueDate || t.isCommitment) return '';
+  return S.reminderDate(t) === today() ? ` · aviso a las ${S.reminderTime(t)}` : t.recurrence ? ' · se repite' : '';
+}
+
 const talla = (texto) => (texto.length > 70 ? ' losa-titulo-s' : texto.length > 36 ? ' losa-titulo-m' : '');
 
 function losa({ rows }) {
@@ -165,7 +172,7 @@ function lista({ rows, over }) {
     h('span', { class: 'paso-n', text: String(i + 1) }),
     h('span', { class: 'plan-que' },
       h('button', { class: 'plan-nombre', type: 'button', title: 'Abrir la ficha', text: x.task.title, onclick: () => openEditor(x.id) }),
-      h('span', { class: 'nota', text: (S.projectById(x.task.projectId) || { name: 'Sin proyecto' }).name })),
+      h('span', { class: 'nota', text: `${(S.projectById(x.task.projectId) || { name: 'Sin proyecto' }).name}${motivo(x.task)}` })),
     h('strong', { title: x.guessed ? `Sin duración: cuento ${GUESS_MIN} min. Pónsela en su ficha` : null, text: `${x.guessed ? 'unos ' : ''}${minutesText(x.minutes)}` }),
     i ? h('button', {
       class: 'mini mini-icono', type: 'button', 'aria-label': `Poner primera: ${x.task.title}`, title: 'Poner primera',
